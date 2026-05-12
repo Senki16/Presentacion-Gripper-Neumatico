@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Sistema Gripper Neumático | Codinter × EAFIT</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --olive1:#2D3B1F;   /* darkest */
+  --olive2:#3E5227;
+  --olive3:#546B30;
+  --olive4:#6B8A3A;
+  --olive5:#8AAF4A;
+  --olive6:#A8C96E;
+  --olive7:#C8E090;
+  --olive8:#DFF0B8;
+  --olive9:#F0F7E4;
+  --olive10:#F7FBF0;  /* lightest */
+  --accent:#4A7C2F;
+  --accent2:#7BA05B;
+  --amber:#B5780A;
+  --amberL:#E8A020;
+  --rust:#8B3A1A;
+  --rustL:#C4592A;
+  --bg:#F4F8EC;
+  --bg2:#EDF4DE;
+  --bg3:#E2EFD0;
+  --card:#FFFFFF;
+  --border:rgba(84,107,48,0.15);
+  --border2:rgba(84,107,48,0.3);
+  --text:#1A2410;
+  --text2:#2D3B1F;
+  --muted:#6B7E55;
+  --muted2:#8A9E72;
+  --shadow:rgba(45,59,31,0.08);
+  --shadow2:rgba(45,59,31,0.15);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;overflow-x:hidden;}
+a{text-decoration:none;color:inherit;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--olive4);border-radius:3px;}
+
+/* LOADER */
+#loader{position:fixed;inset:0;background:var(--olive1);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s,visibility .8s;}
+#loader.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+.ld-logo{font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;letter-spacing:8px;color:#fff;margin-bottom:6px;}
+.ld-sub{font-size:.68rem;color:var(--olive7);letter-spacing:4px;margin-bottom:36px;}
+.ld-ring{width:56px;height:56px;border:2px solid rgba(255,255,255,0.15);border-top-color:var(--olive6);border-right-color:var(--amberL);border-radius:50%;animation:spin 1s linear infinite;margin-bottom:18px;}
+.ld-txt{font-family:'Orbitron',monospace;font-size:.68rem;color:var(--olive7);letter-spacing:3px;animation:pulse 1.5s ease-in-out infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes pulse{0%,100%{opacity:.4;}50%{opacity:1;}}
+
+/* NAV */
+#nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:58px;background:rgba(244,248,236,0.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border2);display:flex;align-items:center;box-shadow:0 2px 12px var(--shadow);}
+.nav-inner{max-width:1400px;margin:0 auto;padding:0 20px;width:100%;display:flex;align-items:center;}
+.nav-brand{font-family:'Orbitron',monospace;font-size:.88rem;font-weight:900;color:var(--olive1);letter-spacing:3px;margin-right:24px;white-space:nowrap;flex-shrink:0;}
+.nav-brand span{color:var(--accent);}
+.nav-pages{display:flex;gap:2px;flex:1;overflow-x:auto;}
+.nav-pages::-webkit-scrollbar{height:2px;}
+.nav-pages::-webkit-scrollbar-thumb{background:var(--olive5);}
+.pg-btn{padding:6px 13px;border-radius:6px;border:none;background:transparent;color:var(--muted);font-size:.74rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s;}
+.pg-btn:hover{color:var(--text);background:var(--bg3);}
+.pg-btn.active{color:var(--olive1);background:var(--olive8);border:1px solid var(--border2);}
+
+/* PAGES */
+.page{display:none;min-height:100vh;padding-top:58px;}
+.page.active{display:block;}
+.section{padding:70px 0;}
+.sec-alt{background:var(--bg2);}
+.sec-alt2{background:var(--bg3);}
+.container{max-width:1280px;margin:0 auto;padding:0 24px;}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--olive8);border:1px solid var(--border2);padding:4px 14px;border-radius:100px;font-size:.68rem;font-weight:700;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;}
+.ttl{font-family:'Orbitron',monospace;font-size:clamp(1.3rem,2.8vw,2rem);font-weight:800;line-height:1.15;margin-bottom:12px;color:var(--olive1);}
+.sub{color:var(--muted);font-size:.9rem;line-height:1.7;margin-bottom:36px;}
+.tc{text-align:center;}.tc .sub{max-width:600px;margin-left:auto;margin-right:auto;}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--olive4),var(--amber),transparent);opacity:.4;}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:8px;font-size:.86rem;font-weight:600;cursor:pointer;border:none;transition:all .25s;}
+.btn-primary{background:var(--olive2);color:#fff;box-shadow:0 3px 12px var(--shadow2);}
+.btn-primary:hover{background:var(--olive1);transform:translateY(-2px);box-shadow:0 6px 20px var(--shadow2);}
+.btn-amber{background:var(--amber);color:#fff;box-shadow:0 3px 12px rgba(181,120,10,.25);}
+.btn-amber:hover{background:var(--amberL);transform:translateY(-2px);}
+.btn-ghost{background:transparent;color:var(--text2);border:1.5px solid var(--border2);}
+.btn-ghost:hover{background:var(--bg3);}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 2px 16px var(--shadow);}
+.glass{background:rgba(255,255,255,0.7);border:1px solid var(--border2);border-radius:12px;padding:18px;backdrop-filter:blur(10px);}
+
+.glb-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(240,247,228,.85);backdrop-filter:blur(4px);border-radius:14px;z-index:10;pointer-events:none;transition:opacity .5s;}
+.glb-loading.hidden{opacity:0;}
+.glb-spin{width:36px;height:36px;border:3px solid rgba(84,107,48,.2);border-top-color:var(--olive4);border-radius:50%;animation:spin .9s linear infinite;margin-bottom:10px;}
+.glb-lbl{font-family:'Orbitron',monospace;font-size:.58rem;color:var(--olive3);letter-spacing:2px;}
+.viewer-wrap{position:relative;}
+.viewer-canvas{width:100%;display:block;cursor:grab;}
+.viewer-canvas:active{cursor:grabbing;}
+.viewer-label{position:absolute;top:12px;left:14px;font-family:'Orbitron',monospace;font-size:.58rem;color:var(--olive3);letter-spacing:2px;pointer-events:none;background:rgba(255,255,255,0.7);padding:3px 8px;border-radius:4px;}
+.viewer-hint{position:absolute;top:12px;right:14px;font-size:.62rem;color:var(--muted2);pointer-events:none;}
+.viewer-btns{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;}
+.vbtn{padding:5px 13px;border-radius:6px;background:rgba(255,255,255,0.88);border:1px solid var(--border2);color:var(--muted);font-size:.7rem;cursor:pointer;transition:all .2s;backdrop-filter:blur(8px);white-space:nowrap;}
+.vbtn:hover{color:var(--text);border-color:var(--olive4);}
+.vbtn.active{color:var(--olive1);background:var(--olive8);border-color:var(--olive4);}
+
+/* HERO */
+.hero-wrap{min-height:calc(100vh - 58px);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:50px;max-width:1280px;margin:0 auto;padding:36px 24px;}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:var(--bg3);border:1.5px solid var(--border2);padding:5px 16px;border-radius:100px;font-size:.68rem;font-weight:700;color:var(--accent);letter-spacing:2px;margin-bottom:18px;}
+.hero-title{font-family:'Orbitron',monospace;font-size:clamp(1.7rem,3.2vw,2.8rem);font-weight:900;line-height:1.08;margin-bottom:16px;color:var(--olive1);}
+.hero-title .a1{color:var(--accent);}
+.hero-title .a2{color:var(--amber);}
+.hero-title .a3{color:var(--olive4);}
+.hero-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px;}
+.hkpi{background:var(--card);border:1.5px solid var(--border2);border-radius:10px;padding:14px 16px;box-shadow:0 2px 8px var(--shadow);}
+.hkpi-val{font-family:'Orbitron',monospace;font-size:1.15rem;font-weight:700;}
+.hkpi-lbl{font-size:.7rem;color:var(--muted);margin-top:3px;}
+
+/* FEATURES */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.feat{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:22px;transition:all .25s;box-shadow:0 2px 10px var(--shadow);}
+.feat:hover{transform:translateY(-4px);border-color:var(--olive4);box-shadow:0 8px 28px var(--shadow2);}
+.feat-ic{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;margin-bottom:14px;}
+.feat h3{font-size:.92rem;font-weight:700;margin-bottom:6px;color:var(--text2);}
+.feat p{font-size:.8rem;color:var(--muted);line-height:1.6;}
+
+/* ROBOT PAGE */
+.robot-layout{display:grid;grid-template-columns:1.3fr 1fr;gap:32px;align-items:start;}
+.spec-table{width:100%;border-collapse:collapse;font-size:.82rem;}
+.spec-table th{background:var(--bg3);padding:9px 14px;text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border2);font-size:.72rem;letter-spacing:.5px;text-transform:uppercase;}
+.spec-table td{padding:9px 14px;border-bottom:1px solid var(--border);}
+.spec-table tr:hover td{background:var(--bg2);}
+.joint-item{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:8px;background:var(--card);border:1px solid var(--border);margin-bottom:7px;box-shadow:0 1px 4px var(--shadow);}
+.joint-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+/* PROCESS */
+.proc-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:24px;}
+.pnav{padding:7px 15px;border-radius:7px;border:1.5px solid var(--border2);background:var(--card);color:var(--muted);font-size:.74rem;font-weight:600;cursor:pointer;transition:all .2s;box-shadow:0 1px 4px var(--shadow);}
+.pnav:hover{color:var(--text);}
+.pnav.active{color:#fff;border-color:var(--accent);}
+.carta-panel{display:none;}
+.carta-panel.active{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start;}
+.carta-diagram{border-radius:14px;border:1.5px solid var(--border2);overflow:hidden;background:var(--card);box-shadow:0 3px 16px var(--shadow);}
+.cd-header{padding:18px 20px;border-bottom:1px solid var(--border);}
+.cd-id{font-family:'Orbitron',monospace;font-size:1.1rem;font-weight:900;}
+.cd-title{font-size:1rem;font-weight:700;color:var(--text2);}
+.cd-type{font-size:.74rem;color:var(--muted);margin-top:3px;}
+.cd-flow{display:flex;flex-direction:column;}
+.step-row{display:grid;grid-template-columns:46px 1fr 130px;border-bottom:1px solid rgba(84,107,48,0.07);}
+.step-row:last-child{border-bottom:none;}
+.step-num{display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:.68rem;font-weight:700;padding:10px 4px;border-right:1px solid rgba(84,107,48,0.07);}
+.step-body{padding:9px 12px;}
+.step-op{font-size:.67rem;font-weight:700;letter-spacing:1px;color:var(--muted2);margin-bottom:2px;text-transform:uppercase;}
+.step-desc{font-size:.79rem;line-height:1.45;color:var(--text);}
+.step-qc{padding:9px 10px;border-left:1px solid rgba(84,107,48,0.07);display:flex;flex-direction:column;justify-content:center;gap:3px;}
+.qc-item{display:flex;align-items:center;gap:4px;font-size:.68rem;color:var(--accent2);}
+.cd-result{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid;}
+.result-box{padding:14px 16px;}
+.result-title{font-size:.67rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted2);margin-bottom:8px;}
+.ctrl-chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg2);border:1px solid var(--border2);padding:3px 9px;border-radius:6px;font-size:.71rem;color:var(--accent);margin:2px 2px 0 0;}
+.spec-row{display:flex;justify-content:space-between;font-size:.77rem;padding:4px 0;border-bottom:1px solid var(--border);}
+.spec-row:last-child{border-bottom:none;}
+.spec-val{font-weight:600;color:var(--text2);}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+.kpi-card{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:22px;box-shadow:0 2px 12px var(--shadow);}
+.kpi-ic{font-size:1.3rem;margin-bottom:12px;}
+.kpi-lbl{font-size:.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.kpi-val{font-family:'Orbitron',monospace;font-size:1.6rem;font-weight:900;line-height:1;margin-bottom:4px;color:var(--olive1);}
+.kpi-meth{font-size:.7rem;color:var(--muted);padding:6px 10px;background:var(--bg2);border:1px solid var(--border2);border-radius:5px;margin-bottom:10px;}
+.kpi-bar-bg{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.kpi-bar{height:100%;border-radius:3px;width:0;transition:width 1.4s cubic-bezier(.16,1,.3,1);}
+.kpi-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;}
+.pass-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(74,124,47,0.1);border:1px solid rgba(74,124,47,0.3);color:var(--accent);padding:2px 10px;border-radius:100px;font-size:.68rem;font-weight:700;}
+
+/* COSTS */
+.cost-hero{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;background:var(--card);border:1.5px solid var(--border2);border-radius:18px;padding:28px;margin-bottom:28px;box-shadow:0 4px 20px var(--shadow);}
+.ch-val{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:800;margin-bottom:4px;}
+.ch-lbl{font-size:.72rem;color:var(--muted);}
+.ctab-row{display:flex;gap:8px;margin-bottom:22px;}
+.ctab{padding:9px 20px;border-radius:7px;border:1.5px solid var(--border2);background:var(--card);color:var(--muted);font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;}
+.ctab.active{background:var(--olive2);border-color:var(--olive2);color:#fff;}
+.cost-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.chart-box{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:20px;box-shadow:0 2px 10px var(--shadow);}
+.chart-box h4{font-size:.75rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:7px;}
+.detail-table{width:100%;border-collapse:collapse;font-size:.78rem;}
+.detail-table th{background:var(--bg3);padding:8px 12px;text-align:left;color:var(--muted);font-size:.68rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid var(--border2);}
+.detail-table td{padding:8px 12px;border-bottom:1px solid var(--border);}
+.detail-table tr:hover td{background:var(--bg2);}
+.total-row td{background:rgba(84,107,48,0.06)!important;font-weight:700;}
+.venta-row td{background:rgba(181,120,10,0.06)!important;color:var(--amber);}
+.util-row td{background:rgba(74,124,47,0.06)!important;color:var(--accent);}
+.cat-bars{display:flex;flex-direction:column;gap:10px;}
+.catb-row{display:flex;flex-direction:column;gap:4px;}
+.catb-lbl{display:flex;justify-content:space-between;font-size:.78rem;color:var(--text);}
+.catb-bg{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+.catb-fill{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(.16,1,.3,1);}
+
+/* QFD */
+.hm-wrap{overflow-x:auto;border-radius:12px;border:1.5px solid var(--border2);box-shadow:0 2px 10px var(--shadow);}
+.hm-table{border-collapse:collapse;font-size:.72rem;width:100%;}
+.hm-table th{background:var(--bg3);padding:8px 10px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border2);}
+.hm-table th.vert{writing-mode:vertical-rl;transform:rotate(180deg);padding:12px 6px;font-size:.66rem;}
+.hm-table td{padding:7px 10px;border-bottom:1px solid var(--border);}
+.hm-table tr:hover td{background:var(--bg2);}
+.hcell{display:flex;align-items:center;justify-content:center;width:28px;height:20px;border-radius:4px;font-weight:700;font-size:.68rem;cursor:default;transition:transform .15s;}
+.hcell:hover{transform:scale(1.3);}
+.h9{background:rgba(74,124,47,.7);color:#fff;}.h3{background:rgba(181,120,10,.6);color:#fff;}.h1{background:rgba(107,138,58,.35);color:var(--olive2);border:1px solid rgba(107,138,58,.5);}.h0{background:var(--bg3);color:var(--muted2);}
+.wt-bar{display:flex;align-items:center;gap:6px;}
+.wt-fill{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--olive4),var(--olive6));}
+
+/* VALIDATION */
+.val-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.val-card{background:var(--card);border:1.5px solid rgba(74,124,47,0.2);border-radius:14px;padding:22px;position:relative;overflow:hidden;box-shadow:0 2px 12px var(--shadow);}
+.val-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .6s ease;}
+.val-card.anim::before{transform:scaleX(1);}
+.val-ic{width:48px;height:48px;border-radius:12px;background:rgba(74,124,47,0.1);display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:var(--accent);margin-bottom:14px;}
+
+/* PROPOSAL */
+.ben-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:36px;}
+.ben{display:flex;gap:14px;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:16px;transition:all .25s;box-shadow:0 2px 8px var(--shadow);}
+.ben:hover{border-color:var(--olive4);transform:translateY(-2px);box-shadow:0 6px 20px var(--shadow2);}
+.ben-ic{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;}
+.team-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+.team-card{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:16px;text-align:center;transition:all .25s;box-shadow:0 2px 8px var(--shadow);}
+.team-card:hover{border-color:var(--olive4);transform:translateY(-3px);}
+.team-av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--olive3),var(--olive5));display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:.85rem;font-weight:700;color:#fff;margin:0 auto 10px;}
+
+footer{background:var(--olive1);border-top:1px solid rgba(255,255,255,0.1);padding:28px 0 20px;}
+.fi{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+.fl-txt{font-family:'Orbitron',monospace;font-size:.85rem;font-weight:700;letter-spacing:2px;color:#fff;}
+.fl-sub{font-size:.78rem;color:var(--olive7);margin-top:4px;}
+.fchips{display:flex;gap:7px;flex-wrap:wrap;}
+.fc{font-size:.68rem;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);padding:3px 11px;border-radius:100px;color:var(--olive7);}
+
+@media(max-width:960px){
+  .hero-wrap,.robot-layout{grid-template-columns:1fr;}
+  .carta-panel.active{grid-template-columns:1fr;}
+  .feat-grid{grid-template-columns:1fr 1fr;}
+  .kpi-grid{grid-template-columns:1fr 1fr;}
+  .val-grid{grid-template-columns:1fr 1fr;}
+  .team-grid{grid-template-columns:repeat(3,1fr);}
+  .cost-hero{grid-template-columns:1fr 1fr;}
+  .cost-layout{grid-template-columns:1fr;}
+  .ben-grid{grid-template-columns:1fr;}
+}
+@media(max-width:580px){
+  .kpi-grid,.val-grid,.feat-grid{grid-template-columns:1fr;}
+  .team-grid{grid-template-columns:repeat(2,1fr);}
+  .cost-hero{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<!-- LOADER -->
+<div id="loader">
+  <div class="ld-logo">CODINTER</div>
+  <div class="ld-sub">SISTEMA GRIPPER NEUMÁTICO</div>
+  <div class="ld-ring"></div>
+  <div class="ld-txt">CARGANDO MODELOS 3D...</div>
+</div>
+
+<nav id="nav">
+  <div class="nav-inner">
+    <div class="nav-brand">COD<span>INTER</span></div>
+    <div class="nav-pages" id="navPages"></div>
+  </div>
+</nav>
+
+<div id="pages"></div>
+
+<footer>
+  <div class="container">
+    <div class="fi">
+      <div><div class="fl-txt">CODINTER × EAFIT · 2026</div><div class="fl-sub">Sistema Gripper Neumático · Grupo 6 · Diseño Mecánico</div></div>
+      <div class="fchips">
+        <span class="fc">ISO 9001:2015</span><span class="fc">FESTO VN-10-H</span><span class="fc">ESP32 IoT</span><span class="fc">Al 6061-T6</span><span class="fc">Three.js 3D</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+const PAGES=['Inicio','Proyecto','Brazo Robótico 3D','Cartas de Proceso','Indicadores','Costos','QFD','Validación','Propuesta','✏️ Editar'];
+let currentPage=0;
+const viewers={};
+
+/* ══════════════ MATERIALS ══════════════ */
+function mats(){
+  const aluminum=new THREE.MeshStandardMaterial({color:0xD8E4EC,metalness:.82,roughness:.18});
+  const alDark=new THREE.MeshStandardMaterial({color:0xA8BCC8,metalness:.88,roughness:.2});
+  const alBrush=new THREE.MeshStandardMaterial({color:0xE4EEF6,metalness:.78,roughness:.28});
+  const blue=new THREE.MeshStandardMaterial({color:0x4A9FD4,metalness:.45,roughness:.3,emissive:0x1A4A6A,emissiveIntensity:.2});
+  const olive=new THREE.MeshStandardMaterial({color:0x8AAF4A,metalness:.3,roughness:.5});
+  const amber=new THREE.MeshStandardMaterial({color:0xE8A020,metalness:.4,roughness:.45});
+  const rubber=new THREE.MeshStandardMaterial({color:0x4A5568,roughness:.88,metalness:.05});
+  const pcb=new THREE.MeshStandardMaterial({color:0x2E7D52,roughness:.7,metalness:.08});
+  const brass=new THREE.MeshStandardMaterial({color:0xDDB84E,metalness:.88,roughness:.22});
+  const steel=new THREE.MeshStandardMaterial({color:0xBECDD8,metalness:.92,roughness:.1});
+  const tubeM=new THREE.MeshStandardMaterial({color:0x56CCF2,transparent:true,opacity:.78,roughness:.2});
+  const black=new THREE.MeshStandardMaterial({color:0x2D3748,metalness:.35,roughness:.6});
+  // Cobot: white/light gray body
+  const cobotWhite=new THREE.MeshStandardMaterial({color:0xF5F6F8,metalness:.2,roughness:.4});
+  const cobotJoint=new THREE.MeshStandardMaterial({color:0x1A1A1A,metalness:.8,roughness:.2});
+  const cobotSilver=new THREE.MeshStandardMaterial({color:0xB0BEC5,metalness:.9,roughness:.15});
+  const cobotAccent=new THREE.MeshStandardMaterial({color:0x8AAF4A,metalness:.4,roughness:.4});
+  return {aluminum,alDark,alBrush,blue,olive,amber,rubber,pcb,brass,steel,tubeM,black,cobotWhite,cobotJoint,cobotSilver,cobotAccent};
+}
+
+/* ══════════════ VIEWER INIT ══════════════ */
+function initViewer(canvasId,setupFn){
+  const canvas=document.getElementById(canvasId);
+  if(!canvas||!window.THREE||viewers[canvasId])return;
+  const W=canvas.clientWidth||500,H=canvas.clientHeight||420;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setSize(W,H);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color(0xF4F8EC);
+  const camera=new THREE.PerspectiveCamera(42,W/H,.1,300);
+  const ambL=new THREE.AmbientLight(0xffffff,.6);scene.add(ambL);
+  const d1=new THREE.DirectionalLight(0xffffff,1.0);d1.position.set(6,12,8);d1.castShadow=true;scene.add(d1);
+  const d2=new THREE.DirectionalLight(0xDFF0B8,.5);d2.position.set(-5,3,-4);scene.add(d2);
+  const d3=new THREE.DirectionalLight(0xFFF8E8,.3);d3.position.set(4,-3,6);scene.add(d3);
+  let rotX=.25,rotY=.4,isDrag=false,px=0,py=0;
+  const {group,extras}=setupFn(scene,camera);
+  canvas.addEventListener('mousedown',e=>{isDrag=true;px=e.clientX;py=e.clientY;});
+  canvas.addEventListener('touchstart',e=>{isDrag=true;px=e.touches[0].clientX;py=e.touches[0].clientY;},{passive:true});
+  window.addEventListener('mouseup',()=>isDrag=false);
+  window.addEventListener('touchend',()=>isDrag=false);
+  canvas.addEventListener('mousemove',e=>{if(!isDrag)return;rotY+=(e.clientX-px)*.013;rotX+=(e.clientY-py)*.008;rotX=Math.max(-.6,Math.min(.6,rotX));px=e.clientX;py=e.clientY;});
+  canvas.addEventListener('touchmove',e=>{if(!isDrag)return;e.preventDefault();rotY+=(e.touches[0].clientX-px)*.013;rotX+=(e.touches[0].clientY-py)*.008;px=e.touches[0].clientX;py=e.touches[0].clientY;},{passive:false});
+  canvas.addEventListener('wheel',e=>{camera.position.multiplyScalar(1+e.deltaY*.001);e.preventDefault();},{passive:false});
+  const v={renderer,scene,camera,group,extras,autoRot:true,isDrag:()=>isDrag,getRotX:()=>rotX,getRotY:()=>rotY};
+  viewers[canvasId]=v;
+  (function anim(){v.raf=requestAnimationFrame(anim);if(v.autoRot&&!isDrag)rotY+=.005;if(group){group.rotation.x=rotX;group.rotation.y=rotY;}if(extras?.tick)extras.tick();renderer.render(scene,camera);})();
+  return v;
+}
+
+/* ══════════════ GRIPPER 3D (same as F5 Final Assembly) ══════════════ */
+function buildGripper3D(scale=1,forRobot=false){
+  return function(scene,camera){
+    if(!forRobot){camera.position.set(3.2,2.5,3.5);camera.lookAt(0,.2,0);}
+    const M=mats();
+    const group=new THREE.Group();
+    if(!forRobot){
+      const grid=new THREE.GridHelper(6,12,0x8AAF4A,0xDFF0B8);grid.position.y=-.85;scene.add(grid);
+    }
+    const s=scale;
+
+    // ── BASE VENTOSAS (cruz Al 6061-T6) ─────────────────────────
+    const baseG=new THREE.Group();
+    const cx=new THREE.Mesh(new THREE.BoxGeometry(.75*s,.2*s,.75*s),M.aluminum);cx.castShadow=true;baseG.add(cx);
+    [0,Math.PI/2].forEach(a=>{const arm=new THREE.Mesh(new THREE.BoxGeometry(.3*s,.2*s,1.5*s),M.aluminum);arm.rotation.y=a;arm.castShadow=true;baseG.add(arm);});
+    [{x:0,z:.75*s},{x:0,z:-.75*s},{x:.75*s,z:0},{x:-.75*s,z:0}].forEach(({x,z})=>{
+      const cap=new THREE.Mesh(new THREE.CylinderGeometry(.15*s,.15*s,.2*s,16),M.aluminum);cap.position.set(x,0,z);baseG.add(cap);
+    });
+    const bore=new THREE.Mesh(new THREE.CylinderGeometry(.21*s,.21*s,.22*s,32),M.alDark);baseG.add(bore);
+    const boreI=new THREE.Mesh(new THREE.CylinderGeometry(.17*s,.17*s,.23*s,32),M.black);baseG.add(boreI);
+    [{x:.3*s,z:.3*s},{x:-.3*s,z:.3*s},{x:.3*s,z:-.3*s},{x:-.3*s,z:-.3*s},{x:0,z:.6*s},{x:0,z:-.6*s},{x:.6*s,z:0},{x:-.6*s,z:0}].forEach(({x,z})=>{
+      const h=new THREE.Mesh(new THREE.CylinderGeometry(.025*s,.025*s,.22*s,8),M.black);h.position.set(x,0,z);baseG.add(h);
+    });
+    baseG.position.y=-.1*s;
+    baseG._baseY=-.1*s;
+    group.add(baseG);
+
+    // ── ACOPLE SUPERIOR ──────────────────────────────────────────
+    const acopSupG=new THREE.Group();
+    const asO=new THREE.Mesh(new THREE.CylinderGeometry(.36*s,.36*s,.27*s,32),M.alBrush);asO.castShadow=true;acopSupG.add(asO);
+    const asS=new THREE.Mesh(new THREE.CylinderGeometry(.29*s,.29*s,.14*s,32),M.aluminum);asS.position.y=.205*s;acopSupG.add(asS);
+    const asB=new THREE.Mesh(new THREE.CylinderGeometry(.215*s,.215*s,.31*s,32),M.black);acopSupG.add(asB);
+    for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;const w=new THREE.Mesh(new THREE.BoxGeometry(.11*s,.15*s,.09*s),M.black);w.position.set(Math.cos(a)*.34*s,0,Math.sin(a)*.34*s);w.rotation.y=a;acopSupG.add(w);}
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;const r=i<4?.23:.27;const h=new THREE.Mesh(new THREE.CylinderGeometry(.022*s,.022*s,.29*s,8),M.black);h.position.set(Math.cos(a)*r*s,0,Math.sin(a)*r*s);acopSupG.add(h);}
+    acopSupG.position.y=.25*s;acopSupG._baseY=.25*s;group.add(acopSupG);
+
+    // ── VN-10-H ──────────────────────────────────────────────────
+    const vnG=new THREE.Group();
+    const vnB=new THREE.Mesh(new THREE.BoxGeometry(.26*s,.21*s,.19*s),M.blue);vnB.castShadow=true;vnG.add(vnB);
+    const vnP1=new THREE.Mesh(new THREE.CylinderGeometry(.028*s,.028*s,.11*s,12),M.brass);vnP1.rotation.z=Math.PI/2;vnP1.position.set(.19*s,0,.035*s);vnG.add(vnP1);
+    const vnP2=new THREE.Mesh(new THREE.CylinderGeometry(.022*s,.022*s,.09*s,12),M.brass);vnP2.rotation.z=Math.PI/2;vnP2.position.set(.19*s,0,-.035*s);vnG.add(vnP2);
+    const vnSil=new THREE.Mesh(new THREE.CylinderGeometry(.038*s,.038*s,.07*s,16),M.alDark);vnSil.position.set(0,.17*s,0);vnG.add(vnSil);
+    vnG.position.y=.27*s;vnG._baseY=.27*s;group.add(vnG);
+
+    // ── ACOPLE ROBOT ─────────────────────────────────────────────
+    const aRobG=new THREE.Group();
+    const arO=new THREE.Mesh(new THREE.CylinderGeometry(.36*s,.36*s,.2*s,32),M.alBrush);arO.castShadow=true;aRobG.add(arO);
+    const arS=new THREE.Mesh(new THREE.CylinderGeometry(.196*s,.196*s,.09*s,32),M.alDark);arS.position.y=.145*s;aRobG.add(arS);
+    const arH=new THREE.Mesh(new THREE.CylinderGeometry(.068*s,.068*s,.24*s,16),M.black);aRobG.add(arH);
+    const arGr=new THREE.Mesh(new THREE.BoxGeometry(.065*s,.2*s,.12*s),M.black);arGr.position.set(.365*s,0,0);aRobG.add(arGr);
+    for(let i=0;i<4;i++){const a=i*Math.PI/2;const h=new THREE.Mesh(new THREE.CylinderGeometry(.022*s,.022*s,.24*s,8),M.black);h.position.set(Math.cos(a)*.23*s,0,Math.sin(a)*.23*s);aRobG.add(h);}
+    aRobG.position.y=.54*s;aRobG._baseY=.54*s;group.add(aRobG);
+
+    // ── 4 VENTOSAS ───────────────────────────────────────────────
+    [{x:0,z:.73*s},{x:0,z:-.73*s},{x:.73*s,z:0},{x:-.73*s,z:0}].forEach(({x,z})=>{
+      const sg=new THREE.Group();
+      const sb=new THREE.Mesh(new THREE.CylinderGeometry(.05*s,.05*s,.09*s,16),M.brass);sb.position.y=-.01*s;sg.add(sb);
+      for(let w=0;w<3;w++){const t=new THREE.Mesh(new THREE.TorusGeometry(.1*s-.01*s*w,.025*s,8,16),M.rubber);t.rotation.x=Math.PI/2;t.position.y=(-.09-.065*w)*s;sg.add(t);}
+      const lip=new THREE.Mesh(new THREE.CylinderGeometry(.095*s,.115*s,.025*s,20),M.rubber);lip.position.y=-.27*s;sg.add(lip);
+      const tip=new THREE.Mesh(new THREE.CylinderGeometry(.115*s,.115*s,.013*s,20),M.rubber);tip.position.y=-.285*s;sg.add(tip);
+      sg.position.set(x,-.18*s,z);sg._baseY=-.18*s;group.add(sg);
+    });
+
+    // ── TUBERÍAS ──────────────────────────────────────────────────
+    [{fr:[0,.25*s,.14*s],to:[0,-.13*s,.73*s]},{fr:[0,.25*s,-.14*s],to:[0,-.13*s,-.73*s]},{fr:[.14*s,.25*s,0],to:[.73*s,-.13*s,0]},{fr:[-.14*s,.25*s,0],to:[-.73*s,-.13*s,0]}].forEach(({fr,to})=>{
+      const path=new THREE.CatmullRomCurve3([new THREE.Vector3(...fr),new THREE.Vector3((fr[0]+to[0])/2,(fr[1]+to[1])/2+.12*s,(fr[2]+to[2])/2),new THREE.Vector3(...to)]);
+      group.add(new THREE.Mesh(new THREE.TubeGeometry(path,14,.016*s,8,false),M.tubeM));
+    });
+
+    // ── TORNILLOS M4×40 (4 uds, PCD=28mm — atraviesan pared del Acople Superior hacia la base) ──
+    // El Acople Superior tiene: bore central Ø.43*s (VN-10-H), pared exterior Ø.72*s.
+    // Los 4 tornillos M4×40 deben pasar por la PARED (no por el bore ni por fuera).
+    // En el modelo F2, los agujeros están a PCD=24/28 → usamos r=.25*s para que queden bien dentro de la pared.
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2+Math.PI/4;          // 45° para alinearse con los 4 agujeros externos de F2
+      const r=.25*s;                          // radio en la pared del Acople Superior
+      const x=Math.cos(a)*r, z=Math.sin(a)*r;
+      // Vástago M4: atraviesa Acople Superior y se enrosca en la Base de Ventosas
+      const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.014*s,.014*s,.46*s,10),M.steel);
+      bolt.position.set(x,.18*s,z);group.add(bolt);
+      // Cabeza hex/Allen embutida en la tapa superior (asS llega a Y≈.525*s desde base group)
+      const head=new THREE.Mesh(new THREE.CylinderGeometry(.028*s,.028*s,.024*s,6),M.steel);
+      head.position.set(x,.42*s,z);group.add(head);
+      // Hueco hexagonal Allen
+      const hex=new THREE.Mesh(new THREE.CylinderGeometry(.012*s,.012*s,.012*s,6),M.black);
+      hex.position.set(x,.434*s,z);group.add(hex);
+    }
+
+    // ── RACORES ───────────────────────────────────────────────────
+    [{x:0,z:.73*s},{x:0,z:-.73*s},{x:.73*s,z:0},{x:-.73*s,z:0}].forEach(({x,z})=>{
+      const rg=new THREE.Group();
+      const rb=new THREE.Mesh(new THREE.CylinderGeometry(.038*s,.038*s,.09*s,12),M.brass);rg.add(rb);
+      const rh=new THREE.Mesh(new THREE.CylinderGeometry(.052*s,.052*s,.038*s,6),M.brass);rh.position.y=.065*s;rg.add(rh);
+      rg.position.set(x,-.12*s,z);group.add(rg);
+    });
+
+    group.position.y=.15*s;
+    scene.add(group);
+
+    // Explode
+    const OFFSETS=[{g:baseG,dy:-1.3*s},{g:acopSupG,dy:.8*s},{g:vnG,dx:.9*s,dy:.5*s},{g:aRobG,dy:1.7*s}];
+    OFFSETS.forEach(o=>{o.g._bx=o.g.position.x;o.g._by=o.g.position.y;o.g._bz=o.g.position.z||0;});
+    let explodeT=0,targetExplode=0;
+    const setExplode=v=>{targetExplode=v?1:0;};
+    const extras={setExplode,tick:()=>{
+      explodeT+=(targetExplode-explodeT)*.05;
+      OFFSETS.forEach(({g,dx=0,dy=0,dz=0})=>{g.position.x=g._bx+dx*explodeT;g.position.y=g._by+dy*explodeT;g.position.z=g._bz+dz*explodeT;});
+    }};
+    return {group,extras};
+  };
+}
+
+function buildCobotArm(){
+  return function(scene,camera){
+    /* ── Pose objetivo (referencia imagen Codibot real):
+       • Pedestal y J1 verticales
+       • Upper arm vertical hacia arriba
+       • Codo J3 doblado 90° → antebrazo HORIZONTAL hacia adelante (eje +Z)
+       • Muñeca dobla hacia abajo (90°)
+       • Gripper apunta hacia el suelo
+    ── */
+    camera.position.set(5.8,3.2,5.2);camera.lookAt(.2,1.6,1.2);
+    const M=mats();
+    scene.background=new THREE.Color(0xF0F5FA);
+
+    // Plano de trabajo con textura de rejilla
+    const floor=new THREE.Mesh(new THREE.BoxGeometry(5,.06,5),new THREE.MeshStandardMaterial({color:0xE8EEF4,roughness:.9,metalness:.05}));
+    floor.position.set(0,-.03,0);floor.receiveShadow=true;scene.add(floor);
+    const grid=new THREE.GridHelper(5,20,0xB0C0D0,0xD0DDE8);grid.position.y=0;scene.add(grid);
+    const shadowDisk=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,.01,32),new THREE.MeshStandardMaterial({color:0xA0B8D0,roughness:1,transparent:true,opacity:.25}));
+    shadowDisk.position.y=.005;scene.add(shadowDisk);
+
+    // Luz lateral para resaltar volúmenes
+    const extraL=new THREE.DirectionalLight(0xE8F4FF,.7);extraL.position.set(-6,4,2);scene.add(extraL);
+    const extraL2=new THREE.DirectionalLight(0xFFF5E8,.4);extraL2.position.set(5,2,5);scene.add(extraL2);
+
+    const group=new THREE.Group();
+
+    const cyl=(rT,rB,h,mat,segs=28)=>new THREE.Mesh(new THREE.CylinderGeometry(rT,rB,h,segs),mat);
+    const box=(x,y,z,mat)=>new THREE.Mesh(new THREE.BoxGeometry(x,y,z),mat);
+    const sph=(r,mat,segs=22)=>new THREE.Mesh(new THREE.SphereGeometry(r,segs,segs),mat);
+    const addS=m=>{m.castShadow=true;m.receiveShadow=true;return m;};
+    const addAt=(mesh,x,y,z)=>{addS(mesh);mesh.position.set(x,y,z);group.add(mesh);return mesh;};
+
+    /* ── BASE PEDESTAL ── */
+    addAt(cyl(.70,.80,.28,M.cobotWhite,32), 0,.14,0);
+    addAt(cyl(.72,.72,.05,M.cobotSilver,32),0,.28,0);
+    addAt(cyl(.64,.70,.18,M.cobotWhite,32), 0,.39,0);
+
+    /* ── J1 BASE JOINT ── */
+    addAt(cyl(.54,.58,.48,M.cobotWhite,32),0,.72,0);
+    addAt(sph(.50,M.cobotJoint),0,1.0,0);
+    addAt(cyl(.52,.52,.10,M.cobotSilver,32),0,1.0,0);
+
+    /* ── UPPER ARM (J2) — VERTICAL (sin inclinación, como en la imagen) ── */
+    const ua=new THREE.Group();
+    const uaTube=addS(cyl(.30,.34,1.35,M.cobotWhite,26));uaTube.position.y=.675;ua.add(uaTube);
+    [-1,1].forEach(s=>{const r=addS(box(.055,1.25,.24,M.cobotWhite));r.position.set(s*.30,.675,0);ua.add(r);});
+    // Articulación inferior J1→J2
+    const uaBot=addS(sph(.35,M.cobotJoint));uaBot.position.y=0;ua.add(uaBot);
+    const uaRB1=addS(cyl(.37,.37,.08,M.cobotSilver,26));uaRB1.position.y=0;ua.add(uaRB1);
+    // Articulación superior J3 (codo)
+    const uaTop=addS(sph(.34,M.cobotJoint));uaTop.position.y=1.38;ua.add(uaTop);
+    const uaRT=addS(cyl(.36,.36,.08,M.cobotSilver,26));uaRT.position.y=1.38;ua.add(uaRT);
+    // Detalle decorativo blanco brillante en upper arm
+    const logoBg=addS(box(.20,.42,.005,new THREE.MeshStandardMaterial({color:0xF5F6F8,roughness:.4})));
+    logoBg.position.set(0,.85,.31);ua.add(logoBg);
+
+    // Upper arm VERTICAL — sin rotación
+    ua.position.y=1.0; group.add(ua);
+
+    // Posición del codo (punta del upper arm, en eje Y)
+    const eY = 1.0 + 1.38;  // 2.38
+    const eZ = 0;
+
+    /* ── CODO J3 — Articulación horizontal muy prominente ── */
+    const elbG=new THREE.Group();
+    const elbBody=addS(cyl(.36,.38,.56,M.cobotJoint,28));elbBody.rotation.z=Math.PI/2;elbG.add(elbBody);
+    [-1,1].forEach(s=>{const p=addS(cyl(.38,.38,.06,M.cobotSilver,26));p.rotation.z=Math.PI/2;p.position.set(s*.30,0,0);elbG.add(p);});
+    elbG.position.set(0,eY,eZ); group.add(elbG);
+
+    /* ── FOREARM — HORIZONTAL hacia adelante (eje +Z) ── */
+    const fa=new THREE.Group();
+    const faTube=addS(cyl(.26,.30,1.15,M.cobotWhite,26));faTube.position.y=.575;fa.add(faTube);
+    [-1,1].forEach(s=>{const r=addS(box(.045,1.05,.22,M.cobotWhite));r.position.set(s*.26,.575,0);fa.add(r);});
+    // Articulaciones inferior (codo) y superior (muñeca)
+    const faBot=addS(sph(.30,M.cobotJoint));faBot.position.y=0;fa.add(faBot);
+    const faRB=addS(cyl(.32,.32,.07,M.cobotSilver,26));faRB.position.y=0;fa.add(faRB);
+    const faTop=addS(sph(.27,M.cobotJoint));faTop.position.y=1.15;fa.add(faTop);
+    const faRT=addS(cyl(.28,.28,.07,M.cobotSilver,24));faRT.position.y=1.15;fa.add(faRT);
+
+    // Forearm HORIZONTAL: rotar 90° alrededor de X para que el eje "Y local" apunte hacia +Z global
+    fa.position.set(0,eY,eZ); fa.rotation.x = Math.PI/2; group.add(fa);
+
+    // Posición de la muñeca (al final del forearm, ahora horizontal)
+    const wY = eY;
+    const wZ = 1.15;
+
+    /* ── WRIST J4-J5 — apunta hacia abajo ── */
+    const wG=new THREE.Group();
+    const wBody=addS(cyl(.24,.26,.30,M.cobotWhite,22));wG.add(wBody);
+    const wJ1=addS(sph(.24,M.cobotJoint));wJ1.position.y=.26;wG.add(wJ1);
+    const wR1=addS(cyl(.25,.25,.06,M.cobotSilver,22));wR1.position.y=.26;wG.add(wR1);
+    const wNeck=addS(cyl(.20,.22,.30,M.cobotWhite,22));wNeck.position.y=.42;wG.add(wNeck);
+    // Articulación final J5 (transversal)
+    const wJ2=addS(cyl(.22,.22,.32,M.cobotJoint,22));wJ2.rotation.z=Math.PI/2;wJ2.position.set(0,.60,0);wG.add(wJ2);
+    [-1,1].forEach(s=>{const p=addS(cyl(.23,.23,.06,M.cobotSilver,22));p.rotation.z=Math.PI/2;p.position.set(s*.19,.60,0);wG.add(p);});
+    // Flange Ø75
+    const flange=addS(cyl(.19,.19,.12,M.cobotSilver,32));flange.position.y=.76;wG.add(flange);
+    for(let i=0;i<6;i++){const a=i*Math.PI/3;const fh=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.14,8),M.cobotJoint);fh.position.set(Math.cos(a)*.14,.76,Math.sin(a)*.14);wG.add(fh);}
+
+    // La muñeca cuelga del forearm horizontal y baja vertical (180° respecto al sistema base)
+    wG.position.set(0,wY,wZ); wG.rotation.x=Math.PI; group.add(wG);
+
+    // Posición del gripper (debajo de la muñeca, hacia -Y)
+    const gY = wY - .88;
+    const gZ = wZ;
+
+    /* ── GRIPPER ── */
+    const gG=new THREE.Group();
+    const gAdapter=addS(cyl(.18,.18,.07,M.cobotSilver,32));gG.add(gAdapter);
+    const gAR=addS(cyl(.195,.195,.14,M.aluminum,32));gAR.position.y=-.10;gG.add(gAR);
+    const groove=new THREE.Mesh(new THREE.BoxGeometry(.055,.14,.11),M.cobotJoint);groove.position.set(.195,-.10,0);gG.add(groove);
+    const gAS=addS(cyl(.235,.235,.18,new THREE.MeshStandardMaterial({color:0xCDD8E8,metalness:.85,roughness:.18}),32));gAS.position.y=-.30;gG.add(gAS);
+    const gASBore=new THREE.Mesh(new THREE.CylinderGeometry(.145,.145,.20,32),M.cobotJoint);gASBore.position.y=-.30;gG.add(gASBore);
+    for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;const w=new THREE.Mesh(new THREE.BoxGeometry(.08,.12,.07),M.cobotJoint);w.position.set(Math.cos(a)*.22,-.30,Math.sin(a)*.22);w.rotation.y=a;gG.add(w);}
+    const gVN=addS(new THREE.Mesh(new THREE.BoxGeometry(.16,.13,.11),M.blue));gVN.position.set(.08,-.32,.01);gG.add(gVN);
+    const gVNP=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.07,10),M.brass);gVNP.rotation.z=Math.PI/2;gVNP.position.set(.17,-.32,.02);gG.add(gVNP);
+    // Cruz base ventosas
+    const gCX=addS(new THREE.Mesh(new THREE.BoxGeometry(.16,.11,.66),M.aluminum));gCX.position.y=-.50;gG.add(gCX);
+    const gCZ=addS(new THREE.Mesh(new THREE.BoxGeometry(.66,.11,.16),M.aluminum));gCZ.position.y=-.50;gG.add(gCZ);
+    const gCC=addS(new THREE.Mesh(new THREE.BoxGeometry(.38,.12,.38),M.aluminum));gCC.position.y=-.495;gG.add(gCC);
+    // 4 ventosas
+    [{x:0,z:.32},{x:0,z:-.32},{x:.32,z:0},{x:-.32,z:0}].forEach(({x,z})=>{
+      const sb=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.055,12),M.brass);sb.position.set(x,-.59,z);gG.add(sb);
+      for(let w=0;w<2;w++){const t=new THREE.Mesh(new THREE.TorusGeometry(.046,.013,6,14),M.rubber);t.rotation.x=Math.PI/2;t.position.set(x,-.67-.038*w,z);gG.add(t);}
+      const lip=new THREE.Mesh(new THREE.CylinderGeometry(.062,.070,.02,16),M.rubber);lip.position.set(x,-.75,z);gG.add(lip);
+      const tP=new THREE.CatmullRomCurve3([new THREE.Vector3(0,-.30,.01),new THREE.Vector3(x*.5,-.44,z*.5),new THREE.Vector3(x,-.58,z)]);
+      gG.add(new THREE.Mesh(new THREE.TubeGeometry(tP,10,.009,6,false),M.tubeM));
+    });
+    // Tornillos (dentro del cuerpo del gripper)
+    for(let i=0;i<4;i++){const a=i*Math.PI/2;
+      const bl=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.28,8),M.steel);bl.position.set(Math.cos(a)*.13,-.41,Math.sin(a)*.13);gG.add(bl);
+      const hd=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.025,6),M.steel);hd.position.set(Math.cos(a)*.13,-.27,Math.sin(a)*.13);gG.add(hd);
+    }
+    // Glow vacío
+    const glowM=new THREE.MeshStandardMaterial({color:0x56CCF2,emissive:0x2A9FD4,emissiveIntensity:1.4,transparent:true,opacity:.4});
+    const glowSph=new THREE.Mesh(new THREE.SphereGeometry(.08,10,8),glowM);glowSph.position.set(0,-.78,0);gG.add(glowSph);
+
+    // El gripper cuelga vertical bajo la muñeca — sin rotación adicional
+    gG.position.set(0,gY,gZ); group.add(gG);
+
+    // Pieza de trabajo en la superficie bajo el gripper
+    const piece=new THREE.Mesh(new THREE.BoxGeometry(.60,.05,.95),new THREE.MeshStandardMaterial({color:0xCDD8E8,metalness:.25,roughness:.55}));
+    piece.position.set(0,.025,gZ); piece.receiveShadow=true; scene.add(piece);
+
+    // Rotación leve del conjunto (3/4 view) para que el codo se vea bien
+    group.rotation.y = -.25;
+    group.position.set(-.2,0,-.3);
+    scene.add(group);
+
+    let glowT=0;
+    return {group, extras:{tick:()=>{
+      glowT+=.04;
+      glowSph.material.opacity=.25+Math.sin(glowT)*.18;
+      glowSph.scale.setScalar(1+Math.sin(glowT)*.12);
+    }}};
+  };
+}
+
+/* ══════════════ SVG DIAGRAMS for F6 and F7 ══════════════ */
+const SVG_F6=`<svg viewBox="0 0 520 420" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;font-family:monospace">
+  <rect width="520" height="420" fill="#F0F7E4"/>
+  <text x="260" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#2D3B1F" letter-spacing="2">DIAGRAMA ELÉCTRICO — F6 ENSAMBLE ELÉCTRICO</text>
+  <!-- 24V Power supply -->
+  <rect x="14" y="40" width="72" height="44" rx="5" fill="#3E5227" stroke="#2D3B1F" stroke-width="1.5"/>
+  <text x="50" y="57" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">FUENTE</text>
+  <text x="50" y="70" text-anchor="middle" font-size="9" fill="#C8E090">24 VDC / 5A</text>
+  <text x="50" y="82" text-anchor="middle" font-size="8" fill="#A8C96E">Fusible 3A</text>
+  <!-- Fuse symbol -->
+  <line x1="86" y1="62" x2="110" y2="62" stroke="#B5780A" stroke-width="2"/>
+  <rect x="110" y="56" width="18" height="12" rx="2" fill="none" stroke="#B5780A" stroke-width="1.5"/>
+  <text x="119" y="51" text-anchor="middle" font-size="7" fill="#B5780A">F1 3A</text>
+  <line x1="128" y1="62" x2="152" y2="62" stroke="#B5780A" stroke-width="2"/>
+  <!-- LM2596 step-down -->
+  <rect x="152" y="40" width="68" height="44" rx="5" fill="#546B30" stroke="#2D3B1F" stroke-width="1.5"/>
+  <text x="186" y="57" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">LM2596</text>
+  <text x="186" y="70" text-anchor="middle" font-size="8" fill="#C8E090">24V → 5V</text>
+  <text x="186" y="82" text-anchor="middle" font-size="7" fill="#A8C96E">Step-Down</text>
+  <!-- AMS1117 -->
+  <line x1="220" y1="62" x2="240" y2="62" stroke="#8AAF4A" stroke-width="1.5"/>
+  <rect x="240" y="40" width="68" height="44" rx="5" fill="#6B8A3A" stroke="#2D3B1F" stroke-width="1.5"/>
+  <text x="274" y="57" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">AMS1117</text>
+  <text x="274" y="70" text-anchor="middle" font-size="8" fill="#C8E090">5V → 3.3V</text>
+  <text x="274" y="82" text-anchor="middle" font-size="7" fill="#A8C96E">LDO Reg.</text>
+  <!-- ESP32 big box -->
+  <rect x="170" y="140" width="100" height="80" rx="7" fill="#1a1a2e" stroke="#546B30" stroke-width="2"/>
+  <text x="220" y="162" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">ESP32</text>
+  <text x="220" y="176" text-anchor="middle" font-size="8" fill="#A8C96E">240 MHz</text>
+  <text x="220" y="189" text-anchor="middle" font-size="7.5" fill="#6BAED6">WiFi + BT</text>
+  <text x="220" y="202" text-anchor="middle" font-size="7" fill="#8A9E72">GPIO 34/35 ADC</text>
+  <text x="220" y="213" text-anchor="middle" font-size="7" fill="#8A9E72">GPIO 21/22 I²C</text>
+  <!-- Power lines to ESP32 -->
+  <line x1="274" y1="84" x2="274" y2="130" stroke="#8AAF4A" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <line x1="274" y1="130" x2="220" y2="140" stroke="#8AAF4A" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <text x="285" y="112" font-size="7.5" fill="#8AAF4A">3.3V</text>
+  <!-- 5V rail to ESP32 -->
+  <line x1="186" y1="84" x2="186" y2="130" stroke="#B5780A" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <line x1="186" y1="130" x2="210" y2="140" stroke="#B5780A" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <text x="190" y="112" font-size="7.5" fill="#B5780A">5V</text>
+  <!-- MPX5700 Sensor -->
+  <rect x="14" y="155" width="72" height="44" rx="5" fill="#374151" stroke="#546B30" stroke-width="1.5"/>
+  <text x="50" y="172" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">MPX5700</text>
+  <text x="50" y="184" text-anchor="middle" font-size="8" fill="#C8E090">Sensor P.</text>
+  <text x="50" y="196" text-anchor="middle" font-size="7" fill="#A8C96E">0-700 kPa</text>
+  <!-- Voltage divider R1/R2 for MPX5700 -->
+  <line x1="86" y1="177" x2="108" y2="177" stroke="#6BAED6" stroke-width="1.5"/>
+  <rect x="108" y="171" width="14" height="12" rx="2" fill="#B5780A"/>
+  <text x="115" y="168" text-anchor="middle" font-size="6.5" fill="#B5780A">R1</text>
+  <text x="115" y="179" text-anchor="middle" font-size="6" fill="#fff">10k</text>
+  <line x1="122" y1="177" x2="138" y2="177" stroke="#6BAED6" stroke-width="1.5"/>
+  <rect x="138" y="171" width="14" height="12" rx="2" fill="#8B3A1A"/>
+  <text x="145" y="168" text-anchor="middle" font-size="6.5" fill="#8B3A1A">R2</text>
+  <text x="145" y="179" text-anchor="middle" font-size="6" fill="#fff">4.7k</text>
+  <line x1="152" y1="177" x2="170" y2="177" stroke="#6BAED6" stroke-width="1.5"/>
+  <text x="130" y="200" text-anchor="middle" font-size="7" fill="#6BAED6">→ GPIO35</text>
+  <!-- Vacuostato PNP -->
+  <rect x="14" y="225" width="72" height="44" rx="5" fill="#1E40AF" stroke="#546B30" stroke-width="1.5"/>
+  <text x="50" y="241" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">VACUOSTATO</text>
+  <text x="50" y="253" text-anchor="middle" font-size="8" fill="#C8E090">PNP 24V</text>
+  <text x="50" y="265" text-anchor="middle" font-size="7" fill="#A8C96E">SP: -0.60 bar</text>
+  <!-- Divider for vacuostato -->
+  <line x1="86" y1="247" x2="108" y2="247" stroke="#6BAED6" stroke-width="1.5"/>
+  <rect x="108" y="241" width="14" height="12" rx="2" fill="#B5780A"/>
+  <text x="115" y="238" text-anchor="middle" font-size="6.5" fill="#B5780A">R3</text>
+  <text x="115" y="249" text-anchor="middle" font-size="6" fill="#fff">10k</text>
+  <line x1="122" y1="247" x2="138" y2="247" stroke="#6BAED6" stroke-width="1.5"/>
+  <rect x="138" y="241" width="14" height="12" rx="2" fill="#8B3A1A"/>
+  <text x="145" y="238" text-anchor="middle" font-size="6.5" fill="#8B3A1A">R4</text>
+  <text x="145" y="249" text-anchor="middle" font-size="6" fill="#fff">4.7k</text>
+  <line x1="152" y1="247" x2="170" y2="247" stroke="#6BAED6" stroke-width="1.5"/>
+  <line x1="170" y1="247" x2="170" y2="220" stroke="#6BAED6" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <text x="130" y="270" text-anchor="middle" font-size="7" fill="#6BAED6">→ GPIO34</text>
+  <!-- MOSFET IRF540N -->
+  <rect x="360" y="140" width="72" height="60" rx="5" fill="#111111" stroke="#546B30" stroke-width="1.5"/>
+  <text x="396" y="158" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">IRF540N</text>
+  <text x="396" y="170" text-anchor="middle" font-size="8" fill="#C8E090">MOSFET N</text>
+  <text x="396" y="182" text-anchor="middle" font-size="7" fill="#8A9E72">Rg=220Ω</text>
+  <text x="396" y="193" text-anchor="middle" font-size="7" fill="#8A9E72">Rgs=10kΩ</text>
+  <!-- Gate drive from ESP32 -->
+  <line x1="270" y1="185" x2="340" y2="185" stroke="#B5780A" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <line x1="340" y1="185" x2="360" y2="175" stroke="#B5780A" stroke-width="1.5"/>
+  <text x="310" y="180" text-anchor="middle" font-size="7" fill="#B5780A">GPIO (PWM)</text>
+  <!-- Relay K1 -->
+  <rect x="360" y="225" width="72" height="44" rx="5" fill="#2d3748" stroke="#546B30" stroke-width="1.5"/>
+  <text x="396" y="242" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">RELÉ K1</text>
+  <text x="396" y="254" text-anchor="middle" font-size="8" fill="#C8E090">5V coil</text>
+  <text x="396" y="266" text-anchor="middle" font-size="7" fill="#A8C96E">24VDC load</text>
+  <!-- Freewheeling diodes -->
+  <line x1="432" y1="160" x2="460" y2="160" stroke="#8B3A1A" stroke-width="1.5"/>
+  <polygon points="460,155 470,160 460,165" fill="#8B3A1A"/>
+  <text x="468" y="155" font-size="7" fill="#8B3A1A">D1</text>
+  <text x="468" y="173" font-size="6.5" fill="#8B3A1A">1N4007</text>
+  <line x1="432" y1="247" x2="460" y2="247" stroke="#8B3A1A" stroke-width="1.5"/>
+  <polygon points="460,242 470,247 460,252" fill="#8B3A1A"/>
+  <text x="468" y="242" font-size="7" fill="#8B3A1A">D2</text>
+  <text x="468" y="260" font-size="6.5" fill="#8B3A1A">1N4007</text>
+  <!-- Electrovalvula load -->
+  <rect x="440" y="290" width="68" height="36" rx="5" fill="#546B30" stroke="#2D3B1F" stroke-width="1.5"/>
+  <text x="474" y="307" text-anchor="middle" font-size="8.5" fill="#fff" font-weight="700">ELECTROVÁLVULA</text>
+  <text x="474" y="320" text-anchor="middle" font-size="7.5" fill="#C8E090">5/2 vías 24VDC</text>
+  <!-- Line from relay to electrovalve -->
+  <line x1="396" y1="269" x2="396" y2="308" stroke="#C4592A" stroke-width="1.5"/>
+  <line x1="396" y1="308" x2="440" y2="308" stroke="#C4592A" stroke-width="1.5"/>
+  <!-- LED indicator -->
+  <circle cx="360" cy="330" r="12" fill="#22c55e" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="360" y="334" text-anchor="middle" font-size="8" fill="#fff" font-weight="700">LED</text>
+  <rect x="325" y="323" width="18" height="12" rx="2" fill="#B5780A"/>
+  <text x="334" y="334" text-anchor="middle" font-size="6.5" fill="#fff">R5 220Ω</text>
+  <line x1="270" y1="330" x2="325" y2="330" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <text x="295" y="325" text-anchor="middle" font-size="7" fill="#22c55e">GPIO LED</text>
+  <!-- I2C pull-ups -->
+  <rect x="14" y="310" width="140" height="42" rx="5" fill="rgba(84,107,48,0.15)" stroke="#546B30" stroke-width="1"/>
+  <text x="84" y="325" text-anchor="middle" font-size="8" fill="#2D3B1F" font-weight="700">Pull-ups I²C</text>
+  <text x="84" y="338" text-anchor="middle" font-size="7.5" fill="#546B30">R6=R7=4.7kΩ · SDA/SCL</text>
+  <text x="84" y="349" text-anchor="middle" font-size="7" fill="#6B7E55">GPIO21 (SDA) · GPIO22 (SCL)</text>
+  <!-- GND rail -->
+  <line x1="14" y1="395" x2="506" y2="395" stroke="#111" stroke-width="2"/>
+  <text x="260" y="408" text-anchor="middle" font-size="8" fill="#111">GND</text>
+  <line x1="50" y1="84" x2="50" y2="395" stroke="#111" stroke-width="1" stroke-dasharray="2,4"/>
+  <line x1="396" y1="326" x2="396" y2="395" stroke="#111" stroke-width="1" stroke-dasharray="2,4"/>
+  <line x1="474" y1="326" x2="474" y2="395" stroke="#111" stroke-width="1" stroke-dasharray="2,4"/>
+  <!-- Legend -->
+  <rect x="155" y="360" width="210" height="50" rx="5" fill="rgba(255,255,255,0.8)" stroke="#border" stroke-width="1"/>
+  <text x="260" y="375" text-anchor="middle" font-size="8" fill="#2D3B1F" font-weight="700">LEYENDA</text>
+  <line x1="168" y1="386" x2="188" y2="386" stroke="#8AAF4A" stroke-width="2" stroke-dasharray="4,2"/>
+  <text x="192" y="389" font-size="7" fill="#546B30">Alimentación</text>
+  <line x1="168" y1="400" x2="188" y2="400" stroke="#6BAED6" stroke-width="2" stroke-dasharray="3,2"/>
+  <text x="192" y="403" font-size="7" fill="#546B30">Señal ADC</text>
+  <line x1="278" y1="386" x2="298" y2="386" stroke="#B5780A" stroke-width="2" stroke-dasharray="4,2"/>
+  <text x="302" y="389" font-size="7" fill="#546B30">Control GPIO</text>
+  <line x1="278" y1="400" x2="298" y2="400" stroke="#C4592A" stroke-width="2"/>
+  <text x="302" y="403" font-size="7" fill="#546B30">Potencia 24V</text>
+</svg>`;
+
+const SVG_F7=`<svg viewBox="0 0 520 420" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;font-family:monospace">
+  <rect width="520" height="420" fill="#F0F7E4"/>
+  <text x="260" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#2D3B1F" letter-spacing="2">DIAGRAMA NEUMÁTICO — F7 ENSAMBLE NEUMÁTICO</text>
+  <!-- Compressor / Air supply -->
+  <rect x="14" y="44" width="72" height="52" rx="6" fill="#3E5227" stroke="#2D3B1F" stroke-width="1.5"/>
+  <text x="50" y="63" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">COMPRESOR</text>
+  <text x="50" y="76" text-anchor="middle" font-size="8" fill="#C8E090">4 – 6 bar</text>
+  <text x="50" y="89" text-anchor="middle" font-size="7.5" fill="#A8C96E">Línea aire</text>
+  <!-- FRL unit -->
+  <line x1="86" y1="70" x2="112" y2="70" stroke="#6BAED6" stroke-width="2.5"/>
+  <rect x="112" y="52" width="54" height="36" rx="5" fill="#546B30" stroke="#2D3B1F" stroke-width="1.5"/>
+  <text x="139" y="68" text-anchor="middle" font-size="8" fill="#fff" font-weight="700">FRL</text>
+  <text x="139" y="80" text-anchor="middle" font-size="7" fill="#C8E090">F+R+L</text>
+  <!-- Arrow right from FRL -->
+  <line x1="166" y1="70" x2="192" y2="70" stroke="#6BAED6" stroke-width="2.5"/>
+  <polygon points="192,65 202,70 192,75" fill="#6BAED6"/>
+  <!-- Solenoid valve 5/2 -->
+  <rect x="202" y="48" width="88" height="52" rx="6" fill="#546B30" stroke="#2D3B1F" stroke-width="2"/>
+  <text x="246" y="66" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">ELECTROVÁLVULA</text>
+  <text x="246" y="78" text-anchor="middle" font-size="8" fill="#C8E090">5/2 vías 24VDC</text>
+  <text x="246" y="90" text-anchor="middle" font-size="7.5" fill="#A8C96E">ESP32 → K1 → EV</text>
+  <!-- VN-10-H vacuum generator -->
+  <line x1="246" y1="100" x2="246" y2="126" stroke="#6BAED6" stroke-width="2.5"/>
+  <polygon points="241,126 246,136 251,126" fill="#6BAED6"/>
+  <rect x="196" y="136" width="100" height="52" rx="6" fill="#2A6496" stroke="#1a3a5e" stroke-width="2"/>
+  <text x="246" y="155" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">VN-10-H</text>
+  <text x="246" y="168" text-anchor="middle" font-size="8" fill="#C8E090">Venturi FESTO</text>
+  <text x="246" y="181" text-anchor="middle" font-size="7.5" fill="#A8C96E">Vacío ≥ -0.60 bar</text>
+  <!-- Exhaust arrow up-right -->
+  <line x1="296" y1="162" x2="336" y2="162" stroke="#8A9E72" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <polygon points="336,158 344,162 336,166" fill="#8A9E72"/>
+  <text x="358" y="166" font-size="7.5" fill="#8A9E72">Escape</text>
+  <!-- T-connection / Manifold -->
+  <line x1="246" y1="188" x2="246" y2="210" stroke="#6BAED6" stroke-width="2.5"/>
+  <rect x="196" y="210" width="100" height="38" rx="5" fill="#6B8A3A" stroke="#2D3B1F" stroke-width="1.5"/>
+  <text x="246" y="228" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">MANIFOLD 1×4</text>
+  <text x="246" y="241" text-anchor="middle" font-size="7.5" fill="#C8E090">T-conexión G1/8"</text>
+  <!-- 4 lines from manifold to suction cups -->
+  <!-- Left-left ventosa -->
+  <line x1="210" y1="248" x2="80" y2="248" stroke="#6BAED6" stroke-width="2"/>
+  <line x1="80" y1="248" x2="80" y2="310" stroke="#6BAED6" stroke-width="2"/>
+  <!-- Left ventosa -->
+  <line x1="228" y1="248" x2="180" y2="248" stroke="#6BAED6" stroke-width="2"/>
+  <line x1="180" y1="248" x2="180" y2="310" stroke="#6BAED6" stroke-width="2"/>
+  <!-- Right ventosa -->
+  <line x1="264" y1="248" x2="316" y2="248" stroke="#6BAED6" stroke-width="2"/>
+  <line x1="316" y1="248" x2="316" y2="310" stroke="#6BAED6" stroke-width="2"/>
+  <!-- Right-right ventosa -->
+  <line x1="282" y1="248" x2="416" y2="248" stroke="#6BAED6" stroke-width="2"/>
+  <line x1="416" y1="248" x2="416" y2="310" stroke="#6BAED6" stroke-width="2"/>
+  <!-- Suction cups (4 ventosas) -->
+  ${[80,180,316,416].map((cx,i)=>`
+  <rect x="${cx-28}" y="310" width="56" height="28" rx="4" fill="#374151" stroke="#546B30" stroke-width="1.5"/>
+  <text x="${cx}" y="323" text-anchor="middle" font-size="7.5" fill="#fff" font-weight="700">VENTOSA ${i+1}</text>
+  <text x="${cx}" y="334" text-anchor="middle" font-size="7" fill="#C8E090">Ø25mm NBR</text>
+  <!-- Cup lip -->
+  <ellipse cx="${cx}" cy="344" rx="24" ry="7" fill="none" stroke="#222831" stroke-width="2.5"/>
+  <ellipse cx="${cx}" cy="344" rx="14" ry="4" fill="rgba(107,142,58,0.3)" stroke="#546B30" stroke-width="1"/>
+  `).join('')}
+  <!-- Vacuostato -->
+  <rect x="390" y="136" width="80" height="52" rx="5" fill="#1E40AF" stroke="#2D3B1F" stroke-width="1.5"/>
+  <text x="430" y="154" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">VACUOSTATO</text>
+  <text x="430" y="166" text-anchor="middle" font-size="8" fill="#C8E090">PNP 24V</text>
+  <text x="430" y="178" text-anchor="middle" font-size="7" fill="#A8C96E">SP: -0.60 bar</text>
+  <!-- Line from manifold to vacuostato -->
+  <line x1="296" y1="229" x2="390" y2="162" stroke="#6BAED6" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <text x="348" y="218" text-anchor="middle" font-size="7" fill="#6BAED6">señal vacío</text>
+  <!-- Signal back to ESP32 -->
+  <line x1="430" y1="188" x2="430" y2="380" stroke="#B5780A" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <text x="442" y="250" font-size="7" fill="#B5780A" transform="rotate(-90 442 250)">→ GPIO34 ESP32</text>
+  <!-- Pressure values label -->
+  <rect x="14" y="360" width="160" height="50" rx="5" fill="rgba(255,255,255,0.85)" stroke="#546B30" stroke-width="1"/>
+  <text x="94" y="374" text-anchor="middle" font-size="8" fill="#2D3B1F" font-weight="700">PARÁMETROS CLAVE</text>
+  <text x="94" y="387" text-anchor="middle" font-size="7.5" fill="#546B30">Entrada: 4–6 bar (FRL regulado)</text>
+  <text x="94" y="399" text-anchor="middle" font-size="7.5" fill="#546B30">Vacío: ≥ -0.60 bar en ventosas</text>
+  <text x="94" y="411" text-anchor="middle" font-size="7.5" fill="#546B30">Estanqueidad: 4 bar / 60s</text>
+  <!-- Legend -->
+  <rect x="190" y="370" width="220" height="42" rx="5" fill="rgba(255,255,255,0.85)" stroke="#546B30" stroke-width="1"/>
+  <text x="300" y="383" text-anchor="middle" font-size="8" fill="#2D3B1F" font-weight="700">LEYENDA</text>
+  <line x1="200" y1="396" x2="220" y2="396" stroke="#6BAED6" stroke-width="2.5"/>
+  <text x="224" y="399" font-size="7" fill="#546B30">Línea neumática</text>
+  <line x1="300" y1="396" x2="320" y2="396" stroke="#B5780A" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <text x="324" y="399" font-size="7" fill="#546B30">Señal eléctrica</text>
+  <line x1="200" y1="408" x2="220" y2="408" stroke="#8A9E72" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <text x="224" y="411" font-size="7" fill="#546B30">Escape / exhaust</text>
+</svg>`;
+
+/* ══════════════ GLB LOADING OVERLAY HELPER ══════════════ */
+function addGlbOverlay(canvasId){
+  const canvas=document.getElementById(canvasId);
+  if(!canvas)return null;
+  const wrap=canvas.parentElement;
+  const ov=document.createElement('div');ov.className='glb-loading';
+  ov.id='glbOv_'+canvasId;
+  ov.innerHTML='<div class="glb-spin"></div><div class="glb-lbl">CARGANDO MODELO 3D...</div>';
+  wrap.appendChild(ov);
+  return ()=>{const o=document.getElementById('glbOv_'+canvasId);if(o)o.classList.add('hidden');};
+}
+
+/* ══════════════ CARTA 3D MINI ══════════════ */
+function buildCarta3D(canvasId,idx){
+  // F6 (idx=5) and F7 (idx=6): show 2D SVG diagram instead of 3D
+  if(idx===5||idx===6){
+    const canvas=document.getElementById(canvasId);
+    if(!canvas||viewers[canvasId])return;
+    viewers[canvasId]=true;
+    const wrap=canvas.parentElement;
+    const svgDiv=document.createElement('div');
+    svgDiv.style.cssText='width:100%;min-height:420px;display:flex;align-items:center;justify-content:center;padding:4px;background:#F0F7E4;';
+    svgDiv.innerHTML=idx===5?SVG_F6:SVG_F7;
+    canvas.style.display='none';
+    wrap.appendChild(svgDiv);
+    return;
+  }
+  const canvas=document.getElementById(canvasId);
+  if(!canvas||!window.THREE||viewers[canvasId])return;
+  const W=canvas.clientWidth||300,H=canvas.clientHeight||300;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setSize(W,H);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color(0xF4F9EE);
+  const camera=new THREE.PerspectiveCamera(42,W/H,.1,100);
+  camera.position.set(2.2,1.6,2.2);camera.lookAt(0,.1,0);
+  scene.add(new THREE.AmbientLight(0xffffff,.9));
+  const d=new THREE.DirectionalLight(0xffffff,1.1);d.position.set(4,7,5);d.castShadow=true;scene.add(d);
+  const d2=new THREE.DirectionalLight(0xEEF6FF,.6);d2.position.set(-4,3,-3);scene.add(d2);
+  scene.add(new THREE.PointLight(0xC8E090,.6,20));
+  const M=mats();
+  const group=new THREE.Group();
+  const grid=new THREE.GridHelper(4,8,0xC8E090,0xEDF4DE);grid.position.y=-.65;scene.add(grid);
+
+  const models=[
+    ()=>{ // F1 — Base Ventosas (modelo real SolidWorks GLB)
+      const M=mats();
+      const hideOverlay=addGlbOverlay(canvasId);
+      const loader=new THREE.GLTFLoader();
+      const glbUrl='https://raw.githubusercontent.com/Senki16/Presentacion-Gripper-Neumatico/main/Base.glb';
+
+      // Placeholder visible mientras carga
+      const placeholder=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.1),new THREE.MeshStandardMaterial({transparent:true,opacity:0}));
+      group.add(placeholder);
+
+      loader.load(glbUrl,(gltf)=>{
+        const model=gltf.scene;
+        // Centrar modelo
+        const box=new THREE.Box3().setFromObject(model);
+        const center=new THREE.Vector3();box.getCenter(center);
+        const size=new THREE.Vector3();box.getSize(size);
+        const maxDim=Math.max(size.x,size.y,size.z);
+        const targetSize=1.6;
+        const sc=targetSize/maxDim;
+        model.scale.setScalar(sc);
+        model.position.set(-center.x*sc,-center.y*sc,-center.z*sc);
+        model.position.y+=0.05;
+        // Material aluminio
+        model.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;
+          c.material=new THREE.MeshStandardMaterial({color:0xD8E4EC,metalness:.82,roughness:.18});}});
+        group.add(model);
+        if(hideOverlay)hideOverlay();
+
+        // === SIMULACIÓN: fresa sigue el contorno de la pieza cargada ===
+        // Path orbital que se adapta al bounding box real
+        const bx2=new THREE.Box3().setFromObject(model);
+        const sz=new THREE.Vector3();bx2.getSize(sz);
+        const rx=sz.x*.52,rz=sz.z*.52,toolY=(bx2.max.y)+.15;
+
+        const toolShank=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.38,12),M.steel);
+        const toolFlute=new THREE.Mesh(new THREE.CylinderGeometry(.055,.038,.20,5),M.steel);
+        group.add(toolShank);group.add(toolFlute);
+        const chips=[];
+        for(let i=0;i<8;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(.012,4,3),M.amber);chips.push(c);group.add(c);}
+
+        // Waypoints: recorre el perímetro del bounding box como una cruz
+        const F1_PATH=[];
+        const steps=24;
+        for(let i=0;i<=steps;i++){
+          const a=(i/steps)*Math.PI*2;
+          // Forma de cruz: mezcla círculo y cuadrado
+          const cr=Math.min(1/Math.abs(Math.cos(a)+.001),1/Math.abs(Math.sin(a)+.001));
+          const blend=.6;
+          const r=blend+(1-blend)/cr;
+          F1_PATH.push([Math.cos(a)*rx*r,toolY,Math.sin(a)*rz*r]);
+        }
+
+        let t=0;
+        group._processAnim=()=>{t+=.018;
+          const raw=t%F1_PATH.length;
+          const idx=Math.floor(raw);const frac=raw-idx;
+          const p0=F1_PATH[idx%F1_PATH.length];const p1=F1_PATH[(idx+1)%F1_PATH.length];
+          const tx=p0[0]+(p1[0]-p0[0])*frac;
+          const ty=p0[1];
+          const tz=p0[2]+(p1[2]-p0[2])*frac;
+          toolShank.position.set(tx,ty+.28,tz);toolFlute.position.set(tx,ty+.08,tz);
+          toolShank.rotation.y=t*8;toolFlute.rotation.y=t*8;
+          chips.forEach((c,i)=>{const sp=Math.sin(t*5+i);
+            c.position.set(tx+((i%3-.5)*.04),ty+.04+Math.abs(sp)*.06,tz+((i%2-.5)*.04));
+            c.visible=sp>.0;});
+        };
+      },
+      undefined,
+      (err)=>{// Fallback si falla la carga: geometría procedimental original
+        console.warn('GLB F1 load error, using fallback',err);
+        const cx=new THREE.Mesh(new THREE.BoxGeometry(.7,.18,.7),M.aluminum);group.add(cx);
+        [0,Math.PI/2].forEach(a=>{const arm=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,1.4),M.aluminum);arm.rotation.y=a;group.add(arm);});
+        [{x:0,z:.7},{x:0,z:-.7},{x:.7,z:0},{x:-.7,z:0}].forEach(({x,z})=>{const cap=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.18,16),M.aluminum);cap.position.set(x,0,z);group.add(cap);});
+      });
+    },
+    ()=>{ // F2 — Acople Superior (pieza terminada) + simulación torno
+      // === PIEZA TERMINADA (modelo original) ===
+      const o=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.34,32),M.alBrush);group.add(o);
+      const s2=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.17,32),M.aluminum);s2.position.y=.255;group.add(s2);
+      group.add(new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.38,32),M.black));
+      for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;const w=new THREE.Mesh(new THREE.BoxGeometry(.1,.18,.08),M.black);w.position.set(Math.cos(a)*.45,0,Math.sin(a)*.45);w.rotation.y=a;group.add(w);}
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;const r=i<4?.31:.36;const h=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.36,8),M.black);h.position.set(Math.cos(a)*r,0,Math.sin(a)*r);group.add(h);}
+      // === SIMULACIÓN F2: herramienta de torno sigue el perfil exterior de la pieza ===
+      // Perfil del Acople Superior (radio varía con Y): base Ø.5 → escalón Ø.37 → bore Ø.27
+      const F2_PROFILE=[
+        // [y, r_outer] — perfil en sección
+        [-.17,.50],[-.10,.50],[0,.50],[.08,.50],   // cuerpo principal Ø75
+        [.16,.50],[.21,.40],[.24,.38],[.255,.29],  // transición al escalón
+        [.26,.29],[.34,.29],                        // escalón
+      ];
+      const holder=new THREE.Mesh(new THREE.BoxGeometry(.55,.06,.06),M.steel);holder.position.set(.70,-.12,0);group.add(holder);
+      const insert=new THREE.Mesh(new THREE.BoxGeometry(.05,.055,.04),new THREE.MeshStandardMaterial({color:0x4A5568,metalness:.9,roughness:.1}));insert.position.set(.96,-.10,0);group.add(insert);
+      const chipPath=new THREE.CatmullRomCurve3([new THREE.Vector3(.51,-.09,0),new THREE.Vector3(.42,.04,.1),new THREE.Vector3(.22,.16,.08)]);
+      const chip=new THREE.Mesh(new THREE.TubeGeometry(chipPath,8,.008,5,false),M.amber);group.add(chip);
+      let t=0;
+      const tick=()=>{t+=.025;
+        // Pieza rota (torno)
+        group.children[0].rotation.y=t*3.5;group.children[1].rotation.y=t*3.5;group.children[2].rotation.y=t*3.5;
+        // La herramienta sigue el perfil real: avanza en Y y se aleja/acerca en X según r_outer
+        const totalP=F2_PROFILE.length;
+        const raw=(t*0.8)%totalP;
+        const pi=Math.floor(raw)%totalP;const pf=raw-Math.floor(raw);
+        const p0=F2_PROFILE[pi];const p1=F2_PROFILE[(pi+1)%totalP];
+        const cy=p0[0]+(p1[0]-p0[0])*pf;
+        const cr=(p0[1]+(p1[1]-p0[1])*pf)+.06; // +offset para no atravesar
+        holder.position.set(cr+.27,cy,0);insert.position.set(cr+.54,cy+.02,0);
+        chip.position.set(cr-.18,cy,0);chip.visible=true;
+      };
+      group._processAnim=tick;
+    },
+    ()=>{ // F3 — Acople Robot (modelo real SolidWorks GLB)
+      const M=mats();
+      const hideOverlay=addGlbOverlay(canvasId);
+      const loader=new THREE.GLTFLoader();
+      const glbUrl='https://raw.githubusercontent.com/Senki16/Presentacion-Gripper-Neumatico/main/Acople_de_Robot.glb';
+
+      const placeholder=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.1),new THREE.MeshStandardMaterial({transparent:true,opacity:0}));
+      group.add(placeholder);
+
+      loader.load(glbUrl,(gltf)=>{
+        const model=gltf.scene;
+        // Centrar y escalar
+        const box=new THREE.Box3().setFromObject(model);
+        const center=new THREE.Vector3();box.getCenter(center);
+        const size=new THREE.Vector3();box.getSize(size);
+        const maxDim=Math.max(size.x,size.y,size.z);
+        const sc=1.4/maxDim;
+        model.scale.setScalar(sc);
+        model.position.set(-center.x*sc,-center.y*sc,-center.z*sc);
+        // Material aluminio cepillado
+        model.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;
+          c.material=new THREE.MeshStandardMaterial({color:0xE4EEF6,metalness:.78,roughness:.28});}});
+        group.add(model);
+        if(hideOverlay)hideOverlay();
+
+        // === SIMULACIÓN F3: fresa de ranura sigue el contorno del Acople Robot ===
+        const bx2=new THREE.Box3().setFromObject(model);
+        const sz2=new THREE.Vector3();bx2.getSize(sz2);
+        const outerR=sz2.x*.52; // radio exterior de la pieza
+        const midY=(bx2.min.y+bx2.max.y)*.5;
+
+        const fresa=new THREE.Mesh(new THREE.CylinderGeometry(.05,.036,.18,5),M.steel);group.add(fresa);
+        const shanks=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.28,10),M.steel);group.add(shanks);
+        // Guía slot
+        const slotGuide=new THREE.Mesh(new THREE.BoxGeometry(.001,sz2.y*.6,.12),new THREE.MeshStandardMaterial({color:0xFFD700,transparent:true,opacity:.2,wireframe:true}));
+        slotGuide.position.set(outerR,midY,0);group.add(slotGuide);
+        const chips2=[];
+        for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(.012,4,3),M.amber);chips2.push(c);group.add(c);}
+
+        let t=0;
+        group._processAnim=()=>{t+=.022;
+          fresa.rotation.y=t*12;
+          const phase=(t*.5)%(Math.PI*2);
+          let fx,fy;
+          if(phase<Math.PI/2){const p=phase/(Math.PI/2);fx=outerR+(outerR*.6)*(1-p);fy=midY;}
+          else if(phase<Math.PI){const p=(phase-Math.PI/2)/(Math.PI/2);fx=outerR;fy=midY-sz2.y*.3*p;}
+          else if(phase<3*Math.PI/2){const p=(phase-Math.PI)/(Math.PI/2);fx=outerR;fy=midY-sz2.y*.3+sz2.y*.3*p;}
+          else{const p=(phase-3*Math.PI/2)/(Math.PI/2);fx=outerR+(outerR*.6)*p;fy=midY;}
+          fresa.position.set(fx,fy,0);shanks.position.set(fx+.23,fy,0);
+          chips2.forEach((c,i)=>{c.position.set(fx-.04+((i%3-.5)*.03),fy+.04+Math.abs(Math.sin(t*5+i))*.06,(i%2-.5)*.04);
+            c.visible=fx<outerR*1.08&&phase>Math.PI/2&&phase<Math.PI;});
+        };
+      },
+      undefined,
+      (err)=>{// Fallback
+        console.warn('GLB F3 load error, using fallback',err);
+        const o=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.25,32),M.alBrush);group.add(o);
+        const s3=new THREE.Mesh(new THREE.CylinderGeometry(.26,.26,.1,32),M.alDark);s3.position.y=.175;group.add(s3);
+      });
+    },
+    ()=>{ // F4 — Componentes Comerciales (modelo original) + animación flujo vacío
+      // === MODELO ORIGINAL ===
+      const vn=new THREE.Mesh(new THREE.BoxGeometry(.44,.31,.3),M.blue);vn.position.set(-.22,.08,0);group.add(vn);
+      const p=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.1,12),M.brass);p.rotation.z=Math.PI/2;p.position.set(.12,.1,0);group.add(p);
+      [{x:.58,z:0},{x:-.1,z:.48},{x:-.1,z:-.48},{x:.33,z:.33}].forEach(({x,z})=>{
+        const sb=new THREE.Mesh(new THREE.CylinderGeometry(.048,.048,.07,12),M.brass);sb.position.set(x,-.1,z);group.add(sb);
+        for(let w=0;w<2;w++){const t2=new THREE.Mesh(new THREE.TorusGeometry(.048,.013,6,12),M.rubber);t2.rotation.x=Math.PI/2;t2.position.set(x,-.21-.038*w,z);group.add(t2);}
+        // Tubería con material animable
+        const tubeMat=new THREE.MeshStandardMaterial({color:0x56CCF2,transparent:true,opacity:.65,roughness:.2});
+        const tPath=new THREE.CatmullRomCurve3([new THREE.Vector3(-.22,.08,0),new THREE.Vector3((-.22+x)/2,.22,z/2),new THREE.Vector3(x,-.08,z)]);
+        const tube=new THREE.Mesh(new THREE.TubeGeometry(tPath,10,.012,8,false),tubeMat);group.add(tube);
+      });
+      // === ANIMACIÓN: pulso de vacío viajando por tuberías ===
+      let t=0;
+      const tick=()=>{t+=.06;
+        // Pulsar VN-10-H
+        vn.material.emissiveIntensity=.06+Math.sin(t*2)*.1;
+        // Pulsar opacidad de tuberías (flujo de vacío)
+        group.children.forEach(c=>{if(c.material&&c.material.transparent&&c.material.color&&c.material.color.r<0.5){c.material.opacity=.4+Math.sin(t*2.5)*.28;}});
+      };
+      group._processAnim=tick;
+    },
+    ()=>{ // F5 — Ensamblaje Final (modelo original completo) + animación de ensamble
+      const s=.78;
+      // === PIEZA TERMINADA (modelo original F5) ===
+      const cx=new THREE.Mesh(new THREE.BoxGeometry(.75*s,.2*s,.75*s),M.aluminum);group.add(cx);
+      [0,Math.PI/2].forEach(a=>{const arm=new THREE.Mesh(new THREE.BoxGeometry(.3*s,.2*s,1.5*s),M.aluminum);arm.rotation.y=a;group.add(arm);});
+      [{x:0,z:.73*s},{x:0,z:-.73*s},{x:.73*s,z:0},{x:-.73*s,z:0}].forEach(({x,z})=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.14*s,.14*s,.2*s,16),M.aluminum);c.position.set(x,0,z);group.add(c);});
+      const bore=new THREE.Mesh(new THREE.CylinderGeometry(.21*s,.21*s,.22*s,32),M.alDark);group.add(bore);
+      const asO=new THREE.Mesh(new THREE.CylinderGeometry(.36*s,.36*s,.27*s,32),M.alBrush);asO.position.y=.25*s;group.add(asO);
+      const asB=new THREE.Mesh(new THREE.CylinderGeometry(.215*s,.215*s,.3*s,32),M.black);asB.position.y=.25*s;group.add(asB);
+      const vnB=new THREE.Mesh(new THREE.BoxGeometry(.24*s,.19*s,.17*s),M.blue);vnB.position.set(.08*s,.27*s,0);group.add(vnB);
+      const arO=new THREE.Mesh(new THREE.CylinderGeometry(.36*s,.36*s,.2*s,32),M.alBrush);arO.position.y=.54*s;group.add(arO);
+      [{x:0,z:.73*s},{x:0,z:-.73*s},{x:.73*s,z:0},{x:-.73*s,z:0}].forEach(({x,z})=>{
+        const sb=new THREE.Mesh(new THREE.CylinderGeometry(.048*s,.048*s,.08*s,12),M.brass);sb.position.set(x,-.12*s,z);group.add(sb);
+        for(let w=0;w<2;w++){const t2=new THREE.Mesh(new THREE.TorusGeometry(.095*s,.022*s,7,14),M.rubber);t2.rotation.x=Math.PI/2;t2.position.set(x,(-.1-.06*w)*s,z);group.add(t2);}
+        const tPath=new THREE.CatmullRomCurve3([new THREE.Vector3(0,.24*s,0),new THREE.Vector3(x*.5,.1*s,z*.5),new THREE.Vector3(x,-.1*s,z)]);
+        group.add(new THREE.Mesh(new THREE.TubeGeometry(tPath,10,.013*s,6,false),M.tubeM));
+      });
+      // === ANIMACIÓN: tornillos M4×40 que GIRAN y se APRIETAN (cabeza + vástago juntos) ===
+      const bolts=[];   // ahora cada elemento es un Group completo (cabeza + vástago + Allen)
+      for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;   // diagonal para alinearse con agujeros PCD=28
+        const boltG=new THREE.Group();
+        // Vástago M4×40 (centrado en el origen local del grupo)
+        const bl=new THREE.Mesh(new THREE.CylinderGeometry(.022*s,.022*s,.40*s,10),M.steel);
+        bl.position.y=0;boltG.add(bl);
+        // Cabeza hexagonal sobre el vástago (a +0.22*s desde el centro del vástago)
+        const hd=new THREE.Mesh(new THREE.CylinderGeometry(.040*s,.040*s,.030*s,6),M.steel);
+        hd.position.y=.215*s;boltG.add(hd);
+        // Hueco hexagonal Allen visible en la cabeza
+        const hex=new THREE.Mesh(new THREE.CylinderGeometry(.018*s,.018*s,.015*s,6),M.black);
+        hex.position.y=.225*s;boltG.add(hex);
+        // Posicionar el conjunto en su agujero (PCD=28 → r=.25*s; punta arriba del Acople Sup)
+        boltG.position.set(Math.cos(a)*.25*s, .54*s, Math.sin(a)*.25*s);
+        bolts.push(boltG);group.add(boltG);
+      }
+      // Glow de vacío activo
+      const glowM2=new THREE.MeshStandardMaterial({color:0x56CCF2,emissive:0x2A9FD4,emissiveIntensity:1.2,transparent:true,opacity:.35});
+      const glow=new THREE.Mesh(new THREE.SphereGeometry(.09*s,10,8),glowM2);glow.position.set(0,-.18*s,0);group.add(glow);
+      let t=0;
+      const tick=()=>{t+=.03;
+        // Cada tornillo: gira sobre su EJE vertical local Y, y baja/sube como conjunto (cabeza+vástago)
+        bolts.forEach((b,i)=>{
+          b.rotation.y = t*3 + i*Math.PI/2;                              // giro de apriete (cabeza+cuerpo juntos)
+          b.position.y = .54*s - Math.abs(Math.sin(t*.8 + i*.6))*.14*s;  // desplazamiento vertical de TODO el tornillo
+        });
+        glow.material.opacity=.2+Math.sin(t*2.5)*.18;glow.scale.setScalar(1+Math.sin(t*2.5)*.15);
+      };
+      group._processAnim=tick;group.position.y=.1;
+    },
+    ()=>{ // F6
+      const pcb=new THREE.Mesh(new THREE.BoxGeometry(1.1,.04,.75),M.pcb);group.add(pcb);
+      const esp=new THREE.Mesh(new THREE.BoxGeometry(.4,.07,.28),new THREE.MeshStandardMaterial({color:0x2D3A6A,roughness:.6,metalness:.1}));esp.position.set(-.14,.055,0);group.add(esp);
+      const chip=new THREE.Mesh(new THREE.BoxGeometry(.2,.05,.14),new THREE.MeshStandardMaterial({color:0x5A6A80,roughness:.45,metalness:.2}));chip.position.set(-.14,.085,0);group.add(chip);
+      const mfet=new THREE.Mesh(new THREE.BoxGeometry(.07,.13,.05),new THREE.MeshStandardMaterial({color:0x4A5568,metalness:.3,roughness:.5}));mfet.position.set(.36,.09,.1);group.add(mfet);
+      [M.olive,M.amber,M.brass].forEach((m,i)=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.32,6),m);w.rotation.z=Math.PI/2;w.position.set(0,.12+(i*.01),-.16+(i*.14));group.add(w);});
+      for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.076,8),new THREE.MeshStandardMaterial({color:0x4A7FD4,metalness:.3,roughness:.4}));c.position.set(.12+i*.075,.08,-.27);group.add(c);}
+    },
+    ()=>{ // F7
+      const frl=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.42,16),new THREE.MeshStandardMaterial({color:0x8AAF4A,metalness:.5,roughness:.28}));frl.position.set(-.58,.04,0);group.add(frl);
+      const vn=new THREE.Mesh(new THREE.BoxGeometry(.27,.21,.19),M.blue);group.add(vn);
+      const ev=new THREE.Mesh(new THREE.BoxGeometry(.32,.19,.22),new THREE.MeshStandardMaterial({color:0x8AAF4A,metalness:.35,roughness:.45}));ev.position.set(.52,0,0);group.add(ev);
+      [{x:0,z:.4},{x:0,z:-.4},{x:.4,z:0},{x:-.4,z:0}].forEach(({x,z})=>{
+        const tP=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,.04),new THREE.Vector3(x*.5,-.14,z*.5),new THREE.Vector3(x,-.24,z)]);
+        group.add(new THREE.Mesh(new THREE.TubeGeometry(tP,10,.015,8,false),M.tubeM));
+        const sb=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.065,12),M.brass);sb.position.set(x,-.31,z);group.add(sb);
+        const t=new THREE.Mesh(new THREE.TorusGeometry(.038,.012,6,12),M.rubber);t.rotation.x=Math.PI/2;t.position.set(x,-.41,z);group.add(t);
+      });
+    },
+  ];
+  if(models[idx])models[idx]();
+  scene.add(group);
+  let rotY=.5,isDrag=false,px=0;
+  canvas.addEventListener('mousedown',e=>{isDrag=true;px=e.clientX;});
+  canvas.addEventListener('touchstart',e=>{isDrag=true;px=e.touches[0].clientX;},{passive:true});
+  window.addEventListener('mouseup',()=>isDrag=false);
+  window.addEventListener('touchend',()=>isDrag=false);
+  canvas.addEventListener('mousemove',e=>{if(!isDrag)return;rotY+=(e.clientX-px)*.014;px=e.clientX;});
+  canvas.addEventListener('touchmove',e=>{if(!isDrag)return;rotY+=(e.touches[0].clientX-px)*.014;px=e.touches[0].clientX;},{passive:true});
+  const v={renderer,scene,camera,group,autoRot:true};viewers[canvasId]=v;
+  (function anim(){v.raf=requestAnimationFrame(anim);if(v.autoRot&&!isDrag)rotY+=.008;group.rotation.y=rotY;if(group._processAnim)group._processAnim();renderer.render(scene,camera);})();
+}
+
+/* ══════════════ DATA ══════════════ */
+const CARTAS=[
+  {id:'F1',color:'#546B30',name:'Base Ventosas',ref:'GN-001',type:'Mecanizado convencional',machine:'Fresadora vertical + Taladro columna',setup:90,cycle:210,
+   steps:[
+     {n:'F-10',op:'Recepción de material',desc:'Placa Al 6061-T6 laminada (155×155×22 mm). Verificar certificado de calidad del proveedor (composición Mg 0.8–1.2%, Si 0.4–0.8%, dureza HB ≥ 95). Medir con vernier digital 0.02 mm en 3 puntos por cara. Marcar lote y registrar en hoja de ruta.',qc:['Certificado material','Dim. ±0.5 mm','HB ≥ 95']},
+     {n:'F-20',op:'Trazado y marcado',desc:'Sobre cara superior, aplicar tinta azul de trazar y trazar con gramil: centro (cruz 150×150 mm), circunferencia Ø66 mm, 8 puntos Ø5 mm a PCD=125 mm (4 a 0°/90°/180°/270° y 4 intermedios), y arcos R12.5 mm. Granetear puntos de taladrado con granete + martillo.',qc:['Trazado verificado','Granetes ±0.2 mm']},
+     {n:'F-30',op:'Corte dimensión bruta',desc:'Sierra de cinta horizontal con hoja bimetálica M42 (6–10 TPI). Cortar a 155×155 mm con refrigerante soluble emulsionado al 5%. Velocidad de hoja Vc ≈ 60 m/min. Verificar perpendicularidad con escuadra a 90°.',qc:['Perpendicularidad ≤ 0.3 mm','Sin rebabas grandes']},
+     {n:'F-40',op:'Fresado de caras',desc:'Fresadora vertical (BF-30 o similar). Fresa frontal de carburo Ø50 mm, 4 dientes. Vc=200 m/min (n≈1270 rpm), avance fz=0.08 mm/diente (Vf=405 mm/min), pasada ap=1.0 mm. Refrigerante por inundación. Fresar ambas caras hasta espesor final 20 mm ±0.1 mm. Pasada de acabado ap=0.2 mm para Ra 3.2 µm.',qc:['20.0 mm ±0.1','Ra ≤ 3.2 µm','Paralelismo ≤ 0.05 mm']},
+     {n:'F-50',op:'Fresado de contorno (cruz)',desc:'Sujetar en mordaza con topes a centro. Fresa de mango Ø10 mm HSS-Co o carburo, 3 dientes. Vc=150 m/min (n≈4775 rpm), fz=0.04 mm, Vf=575 mm/min, ap=2 mm por pasada en Z. Contornear los 4 brazos de la cruz (ancho 31 mm) en pasadas múltiples, dejando 0.3 mm para acabado final. Radios R12.5 mm con interpolación manual o plantilla. Pasada final a fz=0.025 mm.',qc:['Contorno cruz OK','R12.5 ±0.2','Ancho brazo 31 ±0.1']},
+     {n:'F-60',op:'Taladrado central Ø66',desc:'Centrar pieza con reloj comparador (TIR ≤ 0.05 mm). Operación escalonada para minimizar desviación: (1) broca de centrar HSS Ø6 mm, n=1200 rpm; (2) broca HSS Ø10 mm, n=850 rpm, avance manual 0.1 mm/rev; (3) broca Ø20 mm, n=400 rpm; (4) broca Ø40 mm, n=200 rpm; (5) acabado con fresa de mango Ø10 mm en interpolación helicoidal a Ø66 H8 mm. Refrigerante continuo. Cambiar a aceite de corte denso para últimas pasadas.',qc:['Ø66 H8 (+0.046/0)','Cilindricidad ≤ 0.05','Sin marca de avance']},
+     {n:'F-70',op:'Taladrado 8×Ø5',desc:'Cambio de utillaje a plantilla con 8 casquillos. Broca de centrar HSS Ø3 mm, n=1500 rpm. Broca helicoidal HSS Ø5 mm H7, n=1850 rpm, avance manual suave 0.08 mm/rev. Refrigerante a chorro directo. Verificar perpendicularidad ≤ 0.1 mm con escuadra de luz. Cambiar broca cada 50 agujeros.',qc:['8× Ø5 H7','Posición ±0.1 mm','Perpend. ≤ 0.1']},
+     {n:'F-80',op:'Acabado y desbarbado',desc:'Avellanador HSS 90° Ø10 mm en todos los agujeros (chaflán 0.5×45°). Limado de aristas con lima fina y lija P120 → P240 → P400 (movimientos cruzados). Limpieza por inmersión en alcohol isopropílico 5 min + aire comprimido seco. Inspección visual con lupa 5×.',qc:['Sin rebabas','Chaflanes 0.5×45°','Aristas suaves']},
+     {n:'F-90',op:'Inspección final',desc:'Control dimensional 100% por pieza: vernier digital (cotas externas), micrómetro de interiores (Ø66), micrómetro de profundidades, rugosímetro portátil (Ra), reloj comparador para planitud. Registro completo en QC-F-001 con número de lote y trazabilidad.',qc:['QC-F-001 firmado','Ra ≤ 3.2 µm','Cotas OK 100%']},
+   ],
+   controls:['Espesor 20mm ±0.1','Ø66 H8 central','8× Ø5 H7','Ra ≤ 3.2 µm','Paralelismo ≤ 0.05','Refrigerante 5% emulsión'],
+   specs:[{l:'Dimensiones',v:'150×150×20 mm'},{l:'Agujero central',v:'Ø66 H8 pasante'},{l:'Agujeros fijación',v:'8× Ø5 H7'},{l:'Rugosidad',v:'Ra 3.2 µm'},{l:'Tolerancia gral.',v:'±0.1 mm'},{l:'Material',v:'Al 6061-T6 (HB≥95)'},{l:'Herramientas',v:'Fresa Ø50 + Ø10 + brocas'},{l:'Refrigerante',v:'Emulsión 5%'}]},
+  {id:'F2',color:'#6B8A3A',name:'Acople Superior',ref:'GN-002',type:'Mecanizado convencional',machine:'Torno paralelo + Fresadora',setup:100,cycle:185,
+   steps:[
+     {n:'F-10',op:'Recepción de material',desc:'Barra cilíndrica Al 6061-T6 Ø80 mm. Verificar certificado, ovalidad ≤ 0.1 mm y rectitud. Cortar trozo bruto 34 mm con sierra de cinta a 90° (tolerancia +1/-0 mm).',qc:['Certificado','Ø80 ±0.2','L=34 +1/-0']},
+     {n:'F-20',op:'Sujeción en torno',desc:'Plato universal de 3 garras blandas mecanizadas en sitio (diámetro 80 mm). Voladizo máx. 25 mm. Centrar con reloj TIR ≤ 0.03 mm. Marcar referencia de garra para mantener concentricidad en re-sujeción.',qc:['TIR ≤ 0.03','Sujeción firme']},
+     {n:'F-30',op:'Refrentado y torneado exterior',desc:'Refrentar cara frontal con plaquita de carburo CCMT 09 a Vc=250 m/min (n=995 rpm), avance f=0.15 mm/rev, ap=1 mm. Tornear exterior a Ø75 h7 (-0/-0.030) en L=28 mm: desbaste ap=1.5 mm, acabado ap=0.2 mm, f=0.08 mm/rev. Refrigerante por inundación. Chaflán de entrada 1×45°.',qc:['Ø75 h7','L=28 ±0.1','Ra ≤ 1.6 µm']},
+     {n:'F-40',op:'Mandrinado interior Ø44.47',desc:'Pre-taladro escalonado por broca al portabrocas del contracabezal: Ø10 → Ø20 → Ø35 (HSS, n decreciente 850→400→230 rpm, lubricación abundante). Mandrinar pasante con barra de mandrinar carburo a Ø44.47 H8 (+0.039/0). Desbaste ap=0.5 mm, f=0.10 mm/rev; semi-acabado ap=0.25 mm; acabado ap=0.1 mm, f=0.05 mm/rev, Vc=300 m/min. Chaflanes de entrada y salida R1 mm con herramienta de forma.',qc:['Ø44.47 H8','Cilindricidad ≤ 0.02','R1 ×2','Ra ≤ 1.6']},
+     {n:'F-50',op:'Escalonado exterior Ø60/Ø75',desc:'Desde cara frontal: tornear Ø60 h7 (-0/-0.030) en L=14 mm, dejando escalón a Ø75 en los 14 mm restantes. Pasada de acabado Vc=300 m/min, f=0.05 mm/rev. Verificar transición con calibre y rugosímetro. Romper aristas 0.3×45°.',qc:['Ø60 h7','Escalón 14/14 mm','Transición OK']},
+     {n:'F-60',op:'Fresado de ventanas',desc:'Trasladar pieza a fresadora. Sujeción con casquillo expansor en agujero Ø44.47 H8 (referencia de centrado). Divisor universal a 90°. Fresa de mango Ø6 mm carburo, 3 dientes. Vc=160 m/min (n=8500 rpm), fz=0.03 mm, Vf=765 mm/min. Mecanizar 4 ventanas rectangulares 18×12 mm en pasadas de ap=1.5 mm hasta atravesar la pared. Posicionado a 90° entre ventanas.',qc:['4 ventanas 18×12','Posición 90° ±0.5°','Sin rebabas']},
+     {n:'F-70',op:'Taladrado 8×Ø5',desc:'En el mismo montaje del divisor, taladrar 4× Ø5 H7 a PCD=24 mm (a 45° respecto a ventanas) y 4× Ø5 H7 a PCD=28 mm. Broca de centrar Ø3 mm + broca HSS Ø5 mm a n=1850 rpm, avance manual suave. Refrigerante continuo. Verificar PCD con calibre patrón.',qc:['4× PCD=24 H7','4× PCD=28 H7','Posición ±0.1']},
+     {n:'F-80',op:'Acabado',desc:'Avellanado 90° en todos los agujeros (chaflán 0.5×45°). Desbarbado interior con lima de aguja redonda. Acabado superficial con lana de acero #00. Limpieza con desengrasante industrial + aire.',qc:['Sin rebabas','Avellanados OK','Limpio']},
+     {n:'F-90',op:'Inspección final',desc:'Montar pieza en árbol expansor entre puntos y verificar coaxialidad Ø44.47 vs Ø75 con reloj comparador (TIR ≤ 0.1 mm). Calibre de tapón Ø44.47 H8 + calibre de pasa/no-pasa M5 en cada agujero. Rugosímetro y micrómetro de exteriores. Registro QC-F-002.',qc:['Coax ≤ 0.1 TIR','Calibres OK','QC-F-002']},
+   ],
+   controls:['Ø75 h7 exterior','Ø44.47 H8 interior','Escalón Ø60/Ø75','4 ventanas 18×12','Ra ≤ 1.6 µm','Coax ≤ 0.1 TIR'],
+   specs:[{l:'Ø exterior',v:'Ø75 h7 / Ø60 h7'},{l:'Ø interior',v:'Ø44.47 H8'},{l:'Longitud total',v:'28 mm'},{l:'Ventanas',v:'4 × 18×12 mm'},{l:'Patrones agujeros',v:'PCD 24 y PCD 28'},{l:'Coaxialidad',v:'≤ 0.1 mm TIR'},{l:'Herram. torno',v:'Carburo CCMT/barra mandr.'},{l:'Vc nominal',v:'250–300 m/min'}]},
+  {id:'F3',color:'#8AAF4A',name:'Acople de Robot',ref:'GN-003',type:'Mecanizado convencional',machine:'Torno paralelo + Fresadora',setup:85,cycle:145,
+   steps:[
+     {n:'F-10',op:'Recepción de material',desc:'Barra Al 6061-T6 Ø80 mm. Certificado y verificación dimensional. Cortar bruto 25 mm en sierra de cinta (tol. +1/-0).',qc:['Certificado','L=25 +1/-0']},
+     {n:'F-20',op:'Sujeción y refrentado',desc:'Plato universal 3 garras blandas, voladizo 18 mm. Centrar TIR ≤ 0.03 mm. Refrentar ambas caras dejando L=22 mm bruto para mecanizado. Refrigerante por inundación.',qc:['TIR ≤ 0.03','Caras planas']},
+     {n:'F-30',op:'Torneado exterior Ø75',desc:'Plaquita de carburo CCMT 09. Desbaste ap=1.5 mm a Vc=250 m/min (n=1060 rpm), f=0.15 mm/rev. Acabado ap=0.2 mm, f=0.06 mm/rev, Vc=320 m/min. Diámetro final Ø75 h7 en L=21 mm. Chaflanes 0.5×45°.',qc:['Ø75 h7','L=21 ±0.1','Ra ≤ 1.6']},
+     {n:'F-40',op:'Escalón superior Ø40.77',desc:'Cilindrar zona superior a Ø40.77 h7 (-0/-0.025) con profundidad 9 mm desde la cara superior. Desbaste ap=1.5 mm, acabado ap=0.15 mm, f=0.05 mm/rev. Esquina interior con radio R0.4 mm (herramienta de forma).',qc:['Ø40.77 h7','Prof. 9 ±0.1','R0.4 interior']},
+     {n:'F-50',op:'Agujero neumático Ø14',desc:'Pre-taladro escalonado: broca Ø6 → Ø10 (HSS, n=1200→850 rpm). Mandrinar pasante a Ø14 H8 (+0.027/0) con barra de mandrinar pequeña, ap=0.3 mm en desbaste y 0.1 mm en acabado. Refrigerante a presión. Chaflanes ambas bocas 0.5×45°.',qc:['Ø14 H8','Cilindricidad ≤ 0.02','Chaflanes']},
+     {n:'F-60',op:'Ranura anti-rotación (fresado)',desc:'Trasladar a fresadora. Sujeción con árbol expansor en Ø14 H8 (centrado) + mordaza por la zona Ø75. Divisor a posición angular específica. Fresa de mango Ø6 mm carburo, 3 dientes. Vc=150 m/min, Vf=520 mm/min. Mecanizar ranura periférica 14 mm de ancho × 13 mm de profundidad radial en pasadas de ap=2 mm. Fondo plano. Verificar profundidad con sonda.',qc:['14 ±0.1 ancho','13 ±0.1 prof.','Fondo plano']},
+     {n:'F-70',op:'Taladrado 4×Ø5 PCD=24',desc:'Mismo montaje del divisor. Posiciones 0°/90°/180°/270° (a 45° de la ranura). Broca de centrar Ø3 + broca HSS Ø5 H7. n=1850 rpm, avance manual. Refrigerante continuo. Verificar PCD con calibre patrón.',qc:['4× Ø5 H7','PCD=24 ±0.1','Posición 90° ±0.5°']},
+     {n:'F-80',op:'Acabado',desc:'Avellanado 90° (chaflán 0.5×45°) en todos los agujeros. Desbarbado de ranura con lima triangular. Limpieza con alcohol isopropílico + aire comprimido seco.',qc:['Sin rebabas','Chaflanes OK']},
+     {n:'F-90',op:'Inspección final',desc:'Coaxialidad Ø14 vs Ø75 con reloj comparador montado en árbol expansor (TIR ≤ 0.1 mm). Rugosímetro en superficies torneadas. Calibre tapón Ø14 H8 y Ø5 H7. Comprobador angular para posición de ranura. Registro QC-F-003.',qc:['Coax ≤ 0.1 TIR','Ra ≤ 1.6','QC-F-003']},
+   ],
+   controls:['Ø75 h7 exterior','Ø40.77 h7 escalón','Ø14 H8 central','Ranura 14×13','4× Ø5 H7','Coax ≤ 0.1 TIR'],
+   specs:[{l:'Ø exterior',v:'Ø75 h7'},{l:'Longitud',v:'21 mm'},{l:'Escalón superior',v:'Ø40.77 h7 · 9 mm'},{l:'Agujero neumático',v:'Ø14 H8 pasante'},{l:'Ranura anti-rot.',v:'14 × 13 mm'},{l:'4 agujeros',v:'Ø5 H7 PCD=24'},{l:'Robot destino',v:'CRP-RA09A-07'},{l:'Vc nominal',v:'250–320 m/min'}]},
+  {id:'F4',color:'#B5780A',name:'Componentes Comerciales',ref:'GN-F4-001',type:'Recepción y preparación',machine:'Banco de pruebas + Vacuómetro',setup:0,cycle:0,
+   steps:[{n:'C-10',op:'Recepción',desc:'Verificar BOM: VN-10-H, 4 ventosas Ø25, racores G1/8", T-conex., tubería Ø6mm, 8 tornillos M4×40. QC-C-001.',qc:['Cantidades','Certificados']},{n:'C-20',op:'Prueba VN-10-H',desc:'Conectar a 4–6 bar y verificar vacío ≥ -0.60 bar con vacuómetro.',qc:['≥ -0.60 bar']},{n:'C-30',op:'Insp. ventosas',desc:'Revisar labio de sellado y rosca. Limpiar si es necesario.',qc:['Sin daños','Labio OK']},{n:'C-40',op:'Corte tubería',desc:'Ø6mm en tramos 80–120mm con cortador de tubo. Cortes rectos.',qc:['Sin rebabas']},{n:'C-50',op:'Prep. PTFE',desc:'Cinta PTFE 2–3 vueltas en racores. Sin cubrir primera rosca.',qc:['PTFE 2-3 vueltas']},],
+   controls:['VN-10-H ≥ -0.60 bar','Ventosas sin daños','Tubería sin rebabas','PTFE bien aplicado','Tornillería organizada'],
+   specs:[{l:'VN-10-H',v:'FESTO · ≥ -0.60 bar'},{l:'Ventosas',v:'4× Ø25mm fuelle NBR'},{l:'Racores',v:'G1/8" latón niq.'},{l:'Tubería',v:'Ø6mm PU · 2m total'},{l:'Tornillos',v:'M4×40 cl.8.8 × 8'},{l:'Cinta',v:'PTFE 2–3 vueltas'}]},
+  {id:'F5',color:'#546B30',name:'Ensamblaje Final',ref:'GN-F5-001',type:'Ensamble integrador',machine:'Llave dinamométrica DIN ISO 1711-1',setup:45,cycle:110,
+   steps:[{n:'E-10',op:'Preparación',desc:'Limpieza con alcohol isopropílico. Organizar F1+F2+F3+F4.',qc:['Limpieza']},{n:'E-20',op:'Ventosas',desc:'4 ventosas Ø25mm en brazos de la base, fuelle hacia abajo.',qc:['Orientación']},{n:'E-30',op:'Racores base',desc:'4 racores 3/8"-16 UNF, 2.9 Nm secuencia cruzada 1→3→2→4.',qc:['2.9 Nm','Secuencia']},{n:'E-40',op:'Acople Superior',desc:'Colocar sobre la base, pre-insertar 4 tornillos M4×40 a mano.',qc:['Alineación']},{n:'E-50',op:'Apriete',desc:'Par final 2.9 Nm secuencia 1→3→2→4. QC-E-001.',qc:['QC-E-001']},{n:'E-60',op:'VN-10-H',desc:'Inserción suave en alojamiento Ø44.47mm del Acople Superior.',qc:['Ajuste suave']},{n:'E-70',op:'Acople Robot',desc:'Alinear ranura anti-rotación + 4 tornillos M4×40.',qc:['Anti-rot. OK']},{n:'E-80',op:'Apriete final',desc:'Par 2.9 Nm en secuencia cruzada. QC-E-002.',qc:['QC-E-002']},{n:'E-90',op:'Conexión neumática',desc:'T-conexión, racores G1/8" y tubería Ø6mm entre VN-10-H y ventosas.',qc:['Conexiones']},{n:'E-100',op:'Estanqueidad',desc:'4 bar / 60s con solución jabonosa. Sin burbujas. QC-E-003.',qc:['Sin burbujas']},{n:'E-110',op:'Prueba funcional',desc:'5 bar: vacío ≥ -0.60 bar + sostener 500g ≥ 30s. QC-E-004.',qc:['≥ -0.60 bar','500g/30s']},{n:'E-120',op:'Liberación',desc:'Inspección final. Liberación del producto. QC-E-005.',qc:['QC-E-005']},],
+   controls:['Torque 2.9 Nm','Sin fugas a 4 bar','Vacío ≥ -0.60 bar','Sostiene 500g/30s','Alineación OK'],
+   specs:[{l:'Tornillos',v:'8× M4×40 · 2.9 Nm'},{l:'Secuencia',v:'1→3→2→4 (cruz)'},{l:'Norma',v:'DIN ISO 1711-1'},{l:'Estanqueidad',v:'4 bar / 60s'},{l:'Funcional',v:'5 bar · 500g · 30s'},{l:'Registros QC',v:'E-001 a E-005'}]},
+  {id:'F6',color:'#3E5227',name:'Ensamble Eléctrico',ref:'GN-EE-001',type:'Ensamble + pruebas eléctricas',machine:'Multímetro + Osciloscopio + PC',setup:75,cycle:125,
+   steps:[{n:'EE-10',op:'Recepción',desc:'Verificar BOM: ESP32, fuente 24V/5A, fusible 3A, LM2596, AMS1117, MPX5700, IRF540N, relé K1, 1N4007.',qc:['BOM OK']},{n:'EE-20',op:'Fuente',desc:'Fuente 24VDC/5A con fusible 3A. Cableado AWG18.',qc:['24V','Fusible 3A']},{n:'EE-30',op:'Step-down',desc:'Ajustar LM2596 a 5.00V y AMS1117 a 3.30V SIN carga antes de conectar ESP32.',qc:['5.00V','3.30V']},{n:'EE-40',op:'ESP32',desc:'Montar ESP32. Reservar GPIO34/35 (ADC) y GPIO21/22 (I²C).',qc:['GPIO OK']},{n:'EE-50',op:'Sensores',desc:'MPX5700 y vacuostato con divisores 10kΩ/4.7kΩ. ADC ESP32 ≤ 3.3V.',qc:['≤3.3V ADC']},{n:'EE-60',op:'MOSFET + Relé',desc:'IRF540N (Rg=220Ω, Rgs=10kΩ) + relé K1 + diodos 1N4007 en cargas inductivas.',qc:['D1/D2 OK']},{n:'EE-70',op:'LED + I²C',desc:'R5=220Ω LED. Pull-ups I²C R6=R7=4.7kΩ.',qc:['LED OK','I²C']},{n:'EE-80',op:'Pre-energizado',desc:'Verificar continuidad, diodos, sin cortocircuitos.',qc:['Sin CC']},{n:'EE-90',op:'Energizado',desc:'Rieles 24V/5V/3.3V. Firmware ESP32. Señales ADC.',qc:['Rieles OK','FW OK']},{n:'EE-100',op:'Inspección',desc:'QC-EE-003: rieles, ADC, MOSFET, relé K1, LED, I²C operativos.',qc:['QC-EE-003']},],
+   controls:['Rieles 24V/5V/3.3V','Fusible 3A','Divisores R1/R2/R3/R4','GPIO ADC OK','LED vacío OK'],
+   specs:[{l:'MCU',v:'ESP32 240MHz WiFi+BT'},{l:'Alimentación',v:'24VDC/5A + fusible 3A'},{l:'Step-down',v:'LM2596: 24→5V'},{l:'Regulador',v:'AMS1117: 5→3.3V'},{l:'Sensor P',v:'MPX5700 NXP'},{l:'MOSFET',v:'IRF540N TO-220'}]},
+  {id:'F7',color:'#6B8A3A',name:'Ensamble Neumático',ref:'GN-EN-001',type:'Ensamble + pruebas neumáticas',machine:'Banco pruebas + Vacuómetro calibrado',setup:45,cycle:110,
+   steps:[{n:'EN-10',op:'Recepción',desc:'Inspección componentes neumáticos contra BOM.',qc:['BOM OK']},{n:'EN-20',op:'Prueba VN-10-H',desc:'Banco pruebas: vacío ≥ -0.60 bar a 4–6 bar entrada.',qc:['≥ -0.60 bar']},{n:'EN-30',op:'PTFE roscas',desc:'2–3 vueltas en G1/8" y 3/8"-16 UNF. Sin cubrir primera rosca.',qc:['PTFE OK']},{n:'EN-40',op:'Corte tubería',desc:'Ø6mm en tramos 80–120mm, perpendicular y sin rebabas.',qc:['Sin rebabas']},{n:'EN-50',op:'Ventosas en base',desc:'4 ventosas Ø25mm, fuelle hacia abajo.',qc:['Orientación']},{n:'EN-60',op:'VN-10-H + EV',desc:'VN-10-H en alojamiento Ø44.47mm. Electroválvula 5/2 vías 24VDC.',qc:['Ajuste']},{n:'EN-70',op:'Manifold + T',desc:'Manifold 1×4 en paralelo a las 4 ventosas.',qc:['Conexiones']},{n:'EN-80',op:'Vacuostato',desc:'PNP setpoint -0.60 bar → divisor → GPIO34.',qc:['Setpoint OK']},{n:'EN-90',op:'Estanqueidad',desc:'4 bar / 60s con solución jabonosa. Sin burbujas.',qc:['Sin burbujas']},{n:'EN-100',op:'Vacío funcional',desc:'5 bar: vacío ≥ -0.60 bar y sostener 500g ≥ 30s.',qc:['500g/30s']},{n:'EN-110',op:'Liberación',desc:'Inspección final y liberación neumática. QC-EN-004.',qc:['QC-EN-004']},],
+   controls:['Presión 4–6 bar','VN-10-H ≥ -0.60 bar','PTFE en roscas','Estanqueidad OK','Vacuostato ±5%'],
+   specs:[{l:'Generador',v:'FESTO VN-10-H'},{l:'Electroválvula',v:'5/2 vías 24VDC'},{l:'Manifold',v:'1×4 salidas paralelo'},{l:'Vacuostato',v:'PNP · -0.60 bar'},{l:'FRL',v:'Filtro/Reg./Lubricador'},{l:'Operación',v:'4–6 bar entrada'}]},
+];
+const KPI_DATA=[
+  {lbl:'Fuerza Agarre',ic:'fa-hand-rock',val:'≥ 5 N',pct:92,color:'#546B30',method:'MPX5700 + dinamómetro'},
+  {lbl:'Capacidad Carga',ic:'fa-weight-hanging',val:'500g / 30s',pct:100,color:'#6B8A3A',method:'Pieza patrón + cronómetro'},
+  {lbl:'Vacío Operativo',ic:'fa-compress-arrows-alt',val:'≥ -0.60 bar',pct:95,color:'#8AAF4A',method:'Vacuómetro calibrado'},
+  {lbl:'Precisión',ic:'fa-crosshairs',val:'≤ 0.5 mm',pct:88,color:'#B5780A',method:'Comparador calibrado'},
+  {lbl:'Repetibilidad',ic:'fa-redo',val:'≥ 95%',pct:95,color:'#546B30',method:'30 ciclos a 5 bar'},
+  {lbl:'T. Respuesta',ic:'fa-bolt',val:'≤ 0.5 s',pct:85,color:'#3E5227',method:'Cronómetro / osciloscopio'},
+];
+const QFD_VARS=['Validación','Ensamblaje','Fiabilidad','Mantenimiento','Precisión','Seguridad','Programación','Ciclo vida'];
+const QFD_W=[8.16,7.58,7.71,7.19,6.79,7.16,3.62,7.98];
+const QFD_COMPS=[
+  {n:'Generador VN-10-H',w:10.1,r:[9,3,9,1,9,9,3,9]},{n:'Cableado',w:10.1,r:[9,9,9,3,3,9,9,1]},
+  {n:'Fuente 24V',w:9.0,r:[9,1,9,3,3,9,3,3]},{n:'Estructura Al',w:7.9,r:[3,9,9,9,9,1,0,9]},
+  {n:'Electroválvula 5/2',w:7.9,r:[9,9,9,3,9,9,9,9]},{n:'Tornillería M4',w:7.9,r:[1,9,9,9,9,3,0,9]},
+  {n:'Ventosas Ø25mm',w:5.6,r:[9,3,9,9,9,3,1,9]},{n:'Vacuostato PNP',w:3.4,r:[9,1,9,3,9,9,9,3]},
+  {n:'ESP32 IoT',w:3.4,r:[9,9,9,1,3,3,9,3]},
+];
+const VAL_DATA=[
+  {ic:'fa-tint-slash',lbl:'Estanqueidad Neumática',proc:'4 bar / 60s con solución jabonosa en todas las uniones.',crit:'Sin burbujas',metric:'4 bar · 60s',st:'OK'},
+  {ic:'fa-compress-arrows-alt',lbl:'Vacío Funcional',proc:'5 bar entrada VN-10-H sin carga. Vacuómetro calibrado.',crit:'≤ -0.60 bar',metric:'-0.63 bar',st:'PASS'},
+  {ic:'fa-hand-rock',lbl:'Sujeción 500g',proc:'Pieza plana 500g sostenida ≥30s sin caída.',crit:'Tiempo cumplido',metric:'≥ 30 s',st:'PASS'},
+  {ic:'fa-redo',lbl:'Repetibilidad',proc:'30 ciclos sucesivos de succión/liberación a 5 bar.',crit:'≥ 95% éxito',metric:'30/30 ciclos',st:'PASS'},
+  {ic:'fa-bolt',lbl:'Tiempo Respuesta',proc:'Activación electroválvula hasta alcance setpoint vacuostato.',crit:'≤ 0.5 s',metric:'< 0.4 s',st:'PASS'},
+  {ic:'fa-sliders-h',lbl:'Calibración Vacuostato',proc:'Comparación setpoint contra vacuómetro patrón.',crit:'±5% setpoint',metric:'±3% verif.',st:'OK'},
+];
+const COST_PROTO={items:[{cat:'Neumática',val:765000,pct:45.0,color:'#546B30',detail:[{it:'Racor 0.375-16 (4)',v:70000},{it:'Ventosa Ø25mm (4)',v:110000},{it:'VN-10-H FESTO',v:325000},{it:'Tubería Ø6mm 2m',v:10000},{it:'Electroválvula 5/2',v:130000},{it:'Válvula antirretorno',v:40000},{it:'FRL',v:80000}]},{cat:'Mano de obra',val:675000,pct:39.7,color:'#B5780A',detail:[{it:'Diseño CAD (12h)',v:360000},{it:'Impresión 3D (5h)',v:150000},{it:'Ensamble neumático (3h)',v:75000},{it:'Prog. ESP32 (3h)',v:90000}]},{cat:'Electrónica',val:164000,pct:9.6,color:'#8B3A1A',detail:[{it:'ESP32',v:42500},{it:'Relé K1',v:10000},{it:'Fuente 24V/5A',v:55000},{it:'LM2596+AMS1117',v:16500},{it:'MPX5700',v:40000}]},{cat:'Material (ABS)',val:92500,pct:5.4,color:'#6B8A3A',detail:[{it:'Resina ABS 0.5kg',v:92500}]},{cat:'Sujeción',val:5200,pct:0.3,color:'#8AAF4A',detail:[{it:'M4×40 cl.8.8 (8)',v:5200}]},],total:1701700,venta:3063060,util:1361360,margin:44.4,label:'Prototipo (ABS)'};
+const COST_IND={items:[{cat:'Neumática',val:765000,pct:44.3,color:'#546B30',detail:[{it:'Racor 0.375-16 (4)',v:70000},{it:'Ventosa Ø25mm (4)',v:110000},{it:'VN-10-H FESTO',v:325000},{it:'Tubería Ø6mm 2m',v:10000},{it:'Electroválvula 5/2',v:130000},{it:'Válvula antirretorno',v:40000},{it:'FRL',v:80000}]},{cat:'Mano de obra',val:567500,pct:32.9,color:'#B5780A',detail:[{it:'Diseño CAD (4h)',v:170000},{it:'Mecanizado Al (4h)',v:200000},{it:'Ensamble neumático (1h)',v:112500},{it:'Programación (2h)',v:85000}]},{cat:'Electrónica',val:334000,pct:19.3,color:'#8B3A1A',detail:[{it:'ESP32',v:42500},{it:'Relé K1',v:10000},{it:'Fuente 24V/5A',v:55000},{it:'LM2596+AMS1117',v:16500},{it:'Vacuostato 24V',v:210000}]},{cat:'Material (Al)',val:55000,pct:3.2,color:'#6B8A3A',detail:[{it:'Aluminio 6061-T6 2kg',v:55000}]},{cat:'Sujeción',val:5200,pct:0.3,color:'#8AAF4A',detail:[{it:'M4×40 cl.8.8 (8)',v:5200}]},],total:1726700,venta:3108060,util:1381360,margin:44.4,label:'Industrial (Al 6061-T6)'};
+const fmt=n=>'$'+n.toLocaleString('es-CO');
+
+/* ══════════════ BUILD PAGES ══════════════ */
+function buildNav(){document.getElementById('navPages').innerHTML=PAGES.map((p,i)=>`<button class="pg-btn ${i===0?'active':''}" id="pgBtn${i}" onclick="goPage(${i})">${p}</button>`).join('');}
+
+function buildCartaDiagram(c){
+  return `<div class="carta-diagram">
+  <div class="cd-header" style="background:linear-gradient(135deg,${c.color}18,transparent);border-left:4px solid ${c.color}">
+    <div class="cd-id" style="color:${c.color}">${c.id}</div>
+    <div class="cd-title">${c.name}</div>
+    <div class="cd-type">${c.type} · ${c.machine}${c.setup>0?` · Setup: ${c.setup}min · Ciclo: ${c.cycle}min`:''}</div>
+  </div>
+  <div class="cd-flow">
+    ${c.steps.map((s,i)=>`<div class="step-row" style="background:${i%2===0?'transparent':'rgba(84,107,48,0.03)'}">
+      <div class="step-num" style="color:${c.color}">${s.n}</div>
+      <div class="step-body"><div class="step-op">${s.op}</div><div class="step-desc">${s.desc}</div></div>
+      <div class="step-qc">${s.qc.map(q=>`<div class="qc-item"><i class="fas fa-check-circle" style="font-size:.6rem"></i>${q}</div>`).join('')}</div>
+    </div>`).join('')}
+  </div>
+  <div class="cd-result" style="border-top-color:${c.color}">
+    <div class="result-box" style="border-right:1px solid var(--border)">
+      <div class="result-title"><i class="fas fa-check-circle" style="color:var(--accent);margin-right:5px"></i>Controles Clave</div>
+      ${c.controls.map(ct=>`<span class="ctrl-chip"><i class="fas fa-check" style="color:var(--accent);font-size:.58rem"></i>${ct}</span>`).join('')}
+    </div>
+    <div class="result-box">
+      <div class="result-title"><i class="fas fa-ruler" style="color:${c.color};margin-right:5px"></i>Especificaciones</div>
+      ${c.specs.map(sp=>`<div class="spec-row"><span style="color:var(--muted2)">${sp.l}</span><span class="spec-val" style="color:${c.color}">${sp.v}</span></div>`).join('')}
+    </div>
+  </div>
+</div>`;
+}
+
+function buildPages(){
+  const con=document.getElementById('pages');
+  const p0=`<div id="p0" class="page active">
+<div class="hero-wrap">
+  <div>
+    <div class="hero-badge"><i class="fas fa-robot"></i> INDUSTRIA 4.0 · EAFIT × CODINTER · 2026</div>
+    <h1 class="hero-title">Sistema<br><span class="a1">Gripper</span> <span class="a2">Neumático</span><br><span class="a3">Inteligente</span></h1>
+    <p style="color:var(--muted);font-size:.92rem;line-height:1.75;margin-bottom:22px;max-width:480px;">Automatización industrial modular para manipulación robótica de alta precisión. FESTO VN-10-H · ESP32 IoT · Al 6061-T6 · ISO 9001:2015</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
+      <button class="btn btn-primary" onclick="goPage(2)"><i class="fas fa-robot"></i> Brazo Robótico 3D</button>
+      <button class="btn btn-amber" onclick="goPage(3)"><i class="fas fa-list-alt"></i> Cartas Proceso</button>
+      <button class="btn btn-ghost" onclick="goPage(5)"><i class="fas fa-chart-bar"></i> Ver Costos</button>
+    </div>
+    <div class="hero-kpis">
+      <div class="hkpi"><div class="hkpi-val" style="color:var(--accent)">≥500g</div><div class="hkpi-lbl">Capacidad de carga</div></div>
+      <div class="hkpi"><div class="hkpi-val" style="color:var(--amber)">≤0.5s</div><div class="hkpi-lbl">Tiempo de respuesta</div></div>
+      <div class="hkpi"><div class="hkpi-val" style="color:var(--olive3)">95%+</div><div class="hkpi-lbl">Repetibilidad</div></div>
+      <div class="hkpi"><div class="hkpi-val" style="color:var(--rust)">≥-0.60 bar</div><div class="hkpi-lbl">Vacío operativo</div></div>
+    </div>
+  </div>
+  <div>
+    <div class="viewer-wrap">
+      <span class="viewer-label">GRIPPER · 3D INTERACTIVO</span>
+      <span class="viewer-hint"><i class="fas fa-mouse-pointer"></i> Arrastra · Rueda=zoom</span>
+      <canvas class="viewer-canvas" id="heroCanvas" style="aspect-ratio:1;"></canvas>
+      <div class="viewer-btns">
+        <button class="vbtn active" id="hBtn1" onclick="heroExplode(false)"><i class="fas fa-compress"></i> Ensamblado</button>
+        <button class="vbtn" id="hBtn2" onclick="heroExplode(true)"><i class="fas fa-expand-arrows-alt"></i> Explosionado</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="divider"></div>
+<div class="section sec-alt">
+  <div class="container tc">
+    <div class="tag">Proyecto EAFIT · Grupo 6</div>
+    <h2 class="ttl">Sistema de Sujeción por Vacío Modular</h2>
+    <p class="sub">4 ventosas Ø25mm en cruz · FESTO VN-10-H Venturi · ESP32 240MHz WiFi+BT · Al 6061-T6 · ISO 9001:2015</p>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">
+      ${[['#546B30','fa-cog','Diseño Modular','Arquitectura en cruz adaptable'],['#6B8A3A','fa-check-circle','Validado exp.','Pruebas 4bar/60s superadas'],['#B5780A','fa-compress-arrows-alt','Vacío ≥ -0.60 bar','Generador FESTO VN-10-H Venturi'],['#8AAF4A','fa-shield-alt','ISO 9001:2015','QC-F-001 a QC-EN-004 documentados']].map(([c,ic,t,d])=>`<div class="glass" style="text-align:center;"><div style="font-size:1.5rem;color:${c};margin-bottom:8px;"><i class="fas ${ic}"></i></div><div style="font-weight:700;font-size:.86rem;margin-bottom:4px;color:var(--text2);">${t}</div><div style="font-size:.75rem;color:var(--muted);">${d}</div></div>`).join('')}
+    </div>
+  </div>
+</div>
+</div>`;
+
+  const p1=`<div id="p1" class="page">
+<div class="section"><div class="container">
+  <div class="tag"><i class="fas fa-info-circle"></i> Descripción del Proyecto</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;">
+    <div>
+      <h2 class="ttl">Gripper Neumático para Brazo Robótico</h2>
+      <p style="color:var(--muted);font-size:.88rem;line-height:1.75;margin-bottom:12px;">Sistema modular de sujeción por vacío diseñado para el brazo robótico CRP-RA09A-07. Utiliza el principio venturi del generador FESTO VN-10-H para crear vacío ≥ -0.60 bar en cuatro ventosas de fuelle Ø25mm distribuidas en configuración en cruz sobre base de aluminio 6061-T6.</p>
+      <p style="color:var(--muted);font-size:.88rem;line-height:1.75;margin-bottom:12px;">Control inteligente ESP32 monitorea el vacío en tiempo real mediante MPX5700 y vacuostato PNP, con integración IoT vía WiFi/Bluetooth.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;">
+        ${[['Aplicaciones','Pick&Place · Inspección · Clasificación'],['Problema','Manipulación repetible ≤500g sin daño'],['Ventaja','Bajo costo vs. soluciones importadas'],['Escala','1–4+ ventosas según requerimiento']].map(([k,v])=>`<div class="glass"><div style="font-size:.66rem;color:var(--accent);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;">${k}</div><div style="font-size:.79rem;line-height:1.5;color:var(--text)">${v}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="viewer-wrap">
+      <span class="viewer-label">GRIPPER · F5 Ensamblaje Final</span>
+      <span class="viewer-hint"><i class="fas fa-mouse-pointer"></i> Arrastra</span>
+      <canvas class="viewer-canvas" id="p1Canvas" style="aspect-ratio:1;"></canvas>
+      <div class="viewer-btns">
+        <button class="vbtn active" id="p1Btn1" onclick="p1Explode(false)"><i class="fas fa-compress"></i> Ensamblado</button>
+        <button class="vbtn" id="p1Btn2" onclick="p1Explode(true)"><i class="fas fa-expand-arrows-alt"></i> Explosionado</button>
+      </div>
+    </div>
+  </div>
+</div></div>
+</div>`;
+
+  const p2=`<div id="p2" class="page">
+<div class="section"><div class="container">
+  <div class="tag"><i class="fas fa-robot"></i> Modelo 3D Interactivo</div>
+  <div class="robot-layout">
+    <div>
+      <h2 class="ttl">Brazo Robótico Cobot + Gripper</h2>
+      <p class="sub" style="margin-bottom:14px;">Modelo 3D completo del cobot de 6 ejes con el Sistema Gripper Neumático acoplado al flange. Arrastra para rotar, rueda para zoom.</p>
+      <div class="viewer-wrap">
+        <span class="viewer-label">COBOT 6-EJES + GRIPPER NEUMÁTICO ACOPLADO</span>
+        <span class="viewer-hint"><i class="fas fa-mouse-pointer"></i> Arrastra · Rueda=zoom</span>
+        <canvas class="viewer-canvas" id="robotCanvas" style="aspect-ratio:4/3;"></canvas>
+        <div class="viewer-btns">
+          <button class="vbtn active" id="robRotBtn" onclick="toggleRobotRot(this)"><i class="fas fa-sync-alt"></i> Auto-rotación</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;">
+        ${[['#546B30','J1-J6','6 Ejes de movimiento'],['#6B8A3A','Gripper','Sistema acoplado flange'],['#8B3A1A','Vacío','≥ -0.60 bar activo'],['#B5780A','Carga','≥ 500g pieza plana'],['#546B30','ESP32','Control inteligente'],['#8AAF4A','IoT','WiFi + BT integrado']].map(([c,t,d])=>`<div class="glass" style="border-color:${c}30;"><div style="font-size:.78rem;font-weight:700;color:${c};margin-bottom:2px;">${t}</div><div style="font-size:.71rem;color:var(--muted);">${d}</div></div>`).join('')}
+      </div>
+    </div>
+    <div>
+      <h3 style="font-family:'Orbitron',monospace;font-size:.8rem;font-weight:800;margin-bottom:14px;color:var(--olive2);">ESPECIFICACIONES DEL COBOT</h3>
+      <div style="overflow:auto;border-radius:10px;border:1.5px solid var(--border2);box-shadow:0 2px 8px var(--shadow);">
+        <table class="spec-table">
+          <thead><tr><th>Parámetro</th><th>Valor</th></tr></thead>
+          <tbody>${[['Tipo','Cobot colaborativo 6 ejes'],['Ejes','J1–J6 (rotación+pitch+roll)'],['Carga útil gripper','≥ 500 g (pieza plana)'],['Repetibilidad brazo','±0.05 mm'],['Gripper precisión','≤ 0.5 mm'],['Vacío operativo','≥ -0.60 bar'],['Presión entrada','4–6 bar (FRL)'],['Control gripper','ESP32 240MHz'],['Comunicación','WiFi 2.4GHz + BT'],['Interfaz flange','Ø75mm'],['Anti-rotación','Ranura 14×13mm'],['Tornillería','4× M4×40 cl.8.8']].map(([k,v])=>`<tr><td style="color:var(--muted2)">${k}</td><td style="font-weight:600;color:var(--text2)">${v}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <h3 style="font-family:'Orbitron',monospace;font-size:.76rem;font-weight:800;margin:18px 0 12px;color:var(--olive2);">ARTICULACIONES DEL COBOT</h3>
+      ${[['J1','Rotación base (yaw) · 360°','#546B30'],['J2','Hombro (pitch) · 180°','#6B8A3A'],['J3','Codo (pitch) · 270°','#8AAF4A'],['J4','Rotación antebrazo (roll)','#B5780A'],['J5','Muñeca (pitch) · 180°','#546B30'],['J6','Giro flange + Gripper Neumático','#3E5227']].map(([n,d,c])=>`<div class="joint-item"><div class="joint-dot" style="background:${c}"></div><div><strong style="font-size:.8rem;color:var(--text2)">${n}</strong> <span style="color:var(--muted);font-size:.76rem">${d}</span></div></div>`).join('')}
+    </div>
+  </div>
+</div></div>
+</div>`;
+
+  const p3=`<div id="p3" class="page">
+<div class="section sec-alt"><div class="container">
+  <div class="tag"><i class="fas fa-list-alt"></i> ISO 9001:2015</div>
+  <h2 class="ttl">Cartas de Proceso F1 – F7</h2>
+  <p class="sub" style="margin-bottom:18px;">Documentación completa de fabricación y ensamble. Selecciona cada carta para ver el diagrama de operaciones, controles QC y modelo 3D interactivo.</p>
+  <div class="proc-nav" id="procNav">
+    ${CARTAS.map((c,i)=>`<button class="pnav ${i===0?'active':''}" id="pn${i}" onclick="selectCarta(${i})" style="${i===0?`background:${c.color};color:#fff;border-color:${c.color}`:''}">${c.id} · ${c.name}</button>`).join('')}
+  </div>
+  ${CARTAS.map((c,i)=>`
+  <div class="carta-panel ${i===0?'active':''}" id="cartaPanel${i}">
+    ${buildCartaDiagram(c)}
+    <div>
+      <div class="viewer-wrap" style="margin-bottom:14px;">
+        <span class="viewer-label">${c.id} · ${c.ref} · SIMULACIÓN 3D</span>
+        <span class="viewer-hint"><i class="fas fa-play-circle"></i> Animado · Arrastra</span>
+        <canvas class="viewer-canvas" id="c3d_${i}" data-idx="${i}" style="aspect-ratio:1;${i>=5?'min-height:420px;':''}"></canvas>
+      </div>
+      <div class="glass">
+        <div style="font-family:'Orbitron',monospace;font-size:.62rem;color:${c.color};letter-spacing:2px;margin-bottom:10px;text-transform:uppercase;">Resumen Operacional</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div style="text-align:center;background:var(--bg3);border-radius:8px;padding:10px;"><div style="font-family:'Orbitron',monospace;font-size:.95rem;font-weight:700;color:${c.color}">${c.steps.length}</div><div style="font-size:.68rem;color:var(--muted);">Operaciones</div></div>
+          <div style="text-align:center;background:var(--bg3);border-radius:8px;padding:10px;"><div style="font-family:'Orbitron',monospace;font-size:.95rem;font-weight:700;color:${c.color}">${c.controls.length}</div><div style="font-size:.68rem;color:var(--muted);">Controles QC</div></div>
+          ${c.setup>0?`<div style="text-align:center;background:var(--bg3);border-radius:8px;padding:10px;"><div style="font-family:'Orbitron',monospace;font-size:.95rem;font-weight:700;color:${c.color}">${c.setup}</div><div style="font-size:.68rem;color:var(--muted);">Min Setup</div></div><div style="text-align:center;background:var(--bg3);border-radius:8px;padding:10px;"><div style="font-family:'Orbitron',monospace;font-size:.95rem;font-weight:700;color:${c.color}">${c.cycle}</div><div style="font-size:.68rem;color:var(--muted);">Min Ciclo</div></div>`:''}
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          ${i>0?`<button class="btn btn-ghost" style="flex:1;justify-content:center;font-size:.76rem;" onclick="selectCarta(${i-1})"><i class="fas fa-arrow-left"></i> Anterior</button>`:'<div style="flex:1"></div>'}
+          ${i<CARTAS.length-1?`<button class="btn btn-primary" style="flex:1;justify-content:center;font-size:.76rem;" onclick="selectCarta(${i+1})">Siguiente <i class="fas fa-arrow-right"></i></button>`:'<div style="flex:1"></div>'}
+        </div>
+      </div>
+    </div>
+  </div>`).join('')}
+</div></div>
+</div>`;
+
+  const p4=`<div id="p4" class="page">
+<div class="section"><div class="container">
+  <div class="tag tc"><i class="fas fa-tachometer-alt"></i> KPIs</div>
+  <h2 class="ttl tc">Indicadores de Desempeño</h2>
+  <p class="sub tc">Verificados experimentalmente bajo condiciones reales de operación.</p>
+  <div class="kpi-grid">
+    ${KPI_DATA.map(k=>`<div class="kpi-card" style="border-top:3px solid ${k.color}"><div class="kpi-ic" style="color:${k.color}"><i class="fas ${k.ic}"></i></div><div class="kpi-lbl">${k.lbl}</div><div class="kpi-val" style="color:${k.color}">${k.val}</div><div class="kpi-meth"><i class="fas fa-flask" style="color:var(--muted2);margin-right:5px"></i>${k.method}</div><div class="kpi-bar-bg"><div class="kpi-bar" data-w="${k.pct}" style="background:${k.color}"></div></div><div class="kpi-foot"><span class="pass-badge"><i class="fas fa-check"></i> PASS</span><span style="font-size:.7rem;color:var(--muted)">${k.pct}%</span></div></div>`).join('')}
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:28px;">
+    <div class="chart-box"><h4><i class="fas fa-chart-area" style="color:var(--accent)"></i>Radar de Desempeño</h4><canvas id="radarC" height="260"></canvas></div>
+    <div class="chart-box"><h4><i class="fas fa-chart-bar" style="color:var(--amber)"></i>Cumplimiento de Objetivos</h4><canvas id="barKpiC" height="260"></canvas></div>
+  </div>
+</div></div>
+</div>`;
+
+  const p5=`<div id="p5" class="page">
+<div class="section sec-alt"><div class="container">
+  <div class="tag"><i class="fas fa-dollar-sign"></i> Análisis Financiero</div>
+  <h2 class="ttl">Costos & Viabilidad Comercial</h2>
+  <div class="cost-hero">
+    <div><div class="ch-val" style="color:var(--olive2)">$1.701.700</div><div class="ch-lbl">Costo Prototipo COP</div></div>
+    <div><div class="ch-val" style="color:var(--amber)">$3.063.060</div><div class="ch-lbl">Precio de Venta</div></div>
+    <div><div class="ch-val" style="color:var(--accent)">$1.361.360</div><div class="ch-lbl">Utilidad Bruta</div></div>
+    <div><div class="ch-val" style="color:var(--rust)">44.4%</div><div class="ch-lbl">Margen Comercial</div></div>
+  </div>
+  <div class="ctab-row">
+    <button class="ctab active" onclick="switchCost('proto',this)"><i class="fas fa-flask"></i> Prototipo</button>
+    <button class="ctab" onclick="switchCost('ind',this)"><i class="fas fa-industry"></i> Industrial</button>
+    <button class="ctab" onclick="switchCost('compare',this)"><i class="fas fa-balance-scale"></i> Comparativo</button>
+    <button class="ctab" onclick="switchCost('proyeccion',this)"><i class="fas fa-chart-line"></i> Proyección</button>
+  </div>
+  <div id="costBody"></div>
+</div></div>
+</div>`;
+
+  const hcls=v=>v===9?'h9':v===3?'h3':v===1?'h1':'h0',hlbl=v=>v===9?'●':v===3?'○':v===1?'△':'–';
+  const p6=`<div id="p6" class="page">
+<div class="section"><div class="container">
+  <div class="tag"><i class="fas fa-th"></i> QFD</div>
+  <h2 class="ttl">Matriz QFD — Casa de la Calidad</h2>
+  <p class="sub" style="margin-bottom:22px;">● = Fuerte (9) · ○ = Moderada (3) · △ = Débil (1) · – = Ninguna.</p>
+  <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:22px;align-items:start;">
+    <div class="hm-wrap"><table class="hm-table">
+      <thead><tr><th style="min-width:145px;">Componente</th><th style="min-width:60px;">Peso %</th>${QFD_VARS.map(v=>`<th class="vert">${v}</th>`).join('')}</tr></thead>
+      <tbody>${QFD_COMPS.map(c=>`<tr><td style="font-weight:600;font-size:.78rem;color:var(--text2)">${c.n}</td><td><div class="wt-bar"><div class="wt-fill" style="width:${c.w*4}px"></div><span style="font-size:.7rem;color:var(--muted)">${c.w}%</span></div></td>${c.r.map((r,i)=>`<td><div class="hcell ${hcls(r)}" title="${c.n} × ${QFD_VARS[i]}">${hlbl(r)}</div></td>`).join('')}</tr>`).join('')}</tbody>
+      <tfoot><tr style="background:rgba(84,107,48,0.06)"><td style="font-weight:700;font-size:.7rem;color:var(--olive2)">Import. técnica %</td><td></td>${QFD_W.map(w=>`<td style="font-size:.68rem;font-weight:700;color:var(--amber);text-align:center">${w}%</td>`).join('')}</tr></tfoot>
+    </table></div>
+    <div>
+      <div class="glass" style="margin-bottom:14px;">
+        <div style="font-family:'Orbitron',monospace;font-size:.62rem;color:var(--accent);letter-spacing:2px;margin-bottom:10px;">LEYENDA</div>
+        ${[['h9','●','Relación fuerte (9)'],['h3','○','Relación moderada (3)'],['h1','△','Relación débil (1)'],['h0','–','Sin relación (0)']].map(([c,s,l])=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:.8rem;color:var(--text)"><div class="hcell ${c}" style="flex-shrink:0">${s}</div><span>${l}</span></div>`).join('')}
+      </div>
+      <div class="chart-box"><h4><i class="fas fa-sort-amount-down" style="color:var(--accent)"></i>Importancia técnica</h4><canvas id="qfdBarC" height="220"></canvas></div>
+    </div>
+  </div>
+</div></div>
+</div>`;
+
+  const p7=`<div id="p7" class="page">
+<div class="section sec-alt"><div class="container">
+  <div class="tag tc"><i class="fas fa-check-circle"></i> Validación</div>
+  <h2 class="ttl tc">Pruebas de Verificación</h2>
+  <p class="sub tc">Todos los criterios de aceptación verificados satisfactoriamente a 5 bar.</p>
+  <div class="val-grid">
+    ${VAL_DATA.map((v,i)=>`<div class="val-card" id="vc${i}"><div class="val-ic"><i class="fas ${v.ic}"></i></div><h3 style="font-size:.9rem;font-weight:700;margin-bottom:7px;color:var(--text2)">${v.lbl}</h3><p style="font-size:.79rem;color:var(--muted);line-height:1.55;margin-bottom:12px">${v.proc}</p><div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:rgba(74,124,47,0.06);border:1px solid rgba(74,124,47,0.2);border-radius:8px"><div><div style="font-size:.66rem;color:var(--muted2);margin-bottom:2px">Resultado</div><div style="font-family:'Orbitron',monospace;font-size:.9rem;font-weight:700;color:var(--accent)">${v.metric}</div></div><div class="pass-badge"><i class="fas fa-check"></i> ${v.st}</div></div><div style="font-size:.7rem;color:var(--muted2);margin-top:8px">Criterio: ${v.crit}</div></div>`).join('')}
+  </div>
+  <div style="background:var(--card);border:1.5px solid rgba(74,124,47,0.25);border-radius:14px;padding:24px;margin-top:24px;text-align:center;box-shadow:0 3px 16px var(--shadow)">
+    <div style="font-size:1.8rem;margin-bottom:6px">✅</div>
+    <div style="font-family:'Orbitron',monospace;font-size:.9rem;font-weight:800;margin-bottom:6px;color:var(--olive1)">SISTEMA VALIDADO SATISFACTORIAMENTE</div>
+    <div style="font-size:.84rem;color:var(--muted);max-width:480px;margin:0 auto">Todas las pruebas superadas. Vacío ≥ -0.60 bar verificado con vacuómetro calibrado a 5 bar de presión.</div>
+  </div>
+</div></div>
+</div>`;
+
+  const p8=`<div id="p8" class="page">
+<div class="section"><div class="container">
+  <div style="background:var(--card);border:1.5px solid var(--border2);border-radius:18px;padding:40px;text-align:center;margin-bottom:36px;box-shadow:0 4px 24px var(--shadow)">
+    <div class="tag" style="display:inline-flex;margin-bottom:14px;"><i class="fas fa-handshake"></i> Propuesta Comercial</div>
+    <h2 class="ttl" style="font-size:clamp(1.3rem,2.8vw,1.9rem)">¿Por qué Codinter debe adoptar este sistema?</h2>
+    <p class="sub" style="max-width:540px;margin:0 auto 22px">Validación técnica completa · Compatible Industria 4.0 · Bajo costo de implementación.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-primary"><i class="fas fa-envelope"></i> Solicitar Propuesta</button>
+      <button class="btn btn-amber" onclick="goPage(5)"><i class="fas fa-chart-bar"></i> Ver Costos</button>
+      <button class="btn btn-ghost" onclick="goPage(7)"><i class="fas fa-check-circle"></i> Ver Validación</button>
+    </div>
+  </div>
+  <div class="ben-grid">
+    ${[['#546B30','fa-industry','Escalabilidad Industrial','Compatible CRP-RA09A-07 y líneas estándar. Diseño modular expandible.'],['#6B8A3A','fa-plug','Integración Industria 4.0','Arquitectura IoT con OTA firmware. Datos en tiempo real vía WiFi+BT.'],['#8AAF4A','fa-wrench','Mantenimiento Mínimo','Ventosas en <10min. Tornillería estándar M4. Al 6061-T6 larga vida.'],['#3E5227','fa-check-double','ISO 9001:2015','QC-F-001 a QC-EN-004 documentados. Estanqueidad 4bar/60s.'],['#8B3A1A','fa-tachometer-alt','Desempeño Comprobado','Vacío≥-0.60bar · 500g/30s · Rep≥95% · T≤0.5s · Prec≤0.5mm.'],['#B5780A','fa-graduation-cap','Respaldo EAFIT','Grupo 6 · 5 ingenieros disponibles para soporte técnico.']].map(([c,ic,t,d])=>`<div class="ben"><div class="ben-ic" style="background:${c}15;color:${c}"><i class="fas ${ic}"></i></div><div><h4 style="font-size:.86rem;font-weight:700;margin-bottom:3px;color:var(--text2)">${t}</h4><p style="font-size:.77rem;color:var(--muted);line-height:1.5">${d}</p></div></div>`).join('')}
+  </div>
+  <div class="divider" style="margin:28px 0"></div>
+  <div class="tag"><i class="fas fa-users"></i> Equipo de Trabajo</div>
+  <h2 class="ttl">Grupo 6 — Universidad EAFIT</h2>
+  <p style="color:var(--muted);font-size:.84rem;margin-bottom:20px">Diseño Mecánico — Diseño Metódico · Prof. Ronald Mauricio Martinod Restrepo · Medellín, 2026</p>
+  <div class="team-grid">
+    ${[['DR','Daniel Ruiz Sandoval'],['DZ','David Zuluaga Henao'],['SQ','Santiago Quintero Á.'],['JG','Julián Guerrero'],['EE','Ernesto Enríquez']].map(([av,n])=>`<div class="team-card"><div class="team-av">${av}</div><div style="font-size:.8rem;font-weight:600;margin-bottom:2px;color:var(--text2)">${n}</div><div style="font-size:.7rem;color:var(--muted)">Ing. Mecánico</div></div>`).join('')}
+  </div>
+</div></div>
+</div>`;
+
+  const p9=`<div id="p9" class="page">
+<div class="section"><div class="container">
+  <div class="tag"><i class="fas fa-edit"></i> Guía de Personalización</div>
+  <h2 class="ttl">✏️ Cómo editar este HTML</h2>
+  <p class="sub" style="margin-bottom:28px;">Todo el archivo es un solo HTML autocontenido. Aquí están los bloques más importantes para que puedas modificarlos sin conocimientos avanzados.</p>
+
+  <!-- Bloque 1: Colores -->
+  <div class="card" style="margin-bottom:20px;padding:28px;">
+    <h3 style="font-family:'Orbitron',monospace;font-size:.85rem;color:var(--olive1);margin-bottom:14px;display:flex;align-items:center;gap:8px;"><i class="fas fa-palette" style="color:var(--accent)"></i> 1. CAMBIAR COLORES</h3>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:14px;">Busca el bloque <code style="background:var(--bg3);padding:2px 7px;border-radius:4px;font-family:monospace">:root{</code> al inicio del archivo (línea ~12). Cambia los valores HEX para modificar toda la paleta a la vez.</p>
+    <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:16px;font-family:monospace;font-size:.76rem;line-height:2;overflow-x:auto;">
+      <span style="color:var(--muted2)">/* Colores principales — cámbialos aquí */</span><br>
+      <span style="color:var(--accent)">--olive1</span>: <span style="color:var(--rust)">#2D3B1F</span>; <span style="color:var(--muted2)">← color más oscuro (nav, títulos)</span><br>
+      <span style="color:var(--accent)">--olive5</span>: <span style="color:var(--rust)">#8AAF4A</span>; <span style="color:var(--muted2)">← color medio (acentos)</span><br>
+      <span style="color:var(--accent)">--amber</span>: <span style="color:var(--rust)">#B5780A</span>; <span style="color:var(--muted2)">← naranja/dorado (precios, alertas)</span><br>
+      <span style="color:var(--accent)">--rust</span>: <span style="color:var(--rust)">#8B3A1A</span>; <span style="color:var(--muted2)">← rojo-óxido (costos, errores)</span><br>
+      <span style="color:var(--accent)">--bg</span>: <span style="color:var(--rust)">#F4F8EC</span>; <span style="color:var(--muted2)">← fondo general de la página</span><br>
+      <span style="color:var(--accent)">--card</span>: <span style="color:var(--rust)">#FFFFFF</span>; <span style="color:var(--muted2)">← fondo de tarjetas/cards</span><br>
+    </div>
+    <div style="margin-top:12px;padding:11px 14px;background:rgba(181,120,10,.07);border:1px solid rgba(181,120,10,.25);border-radius:8px;font-size:.78rem;color:var(--muted);">
+      <i class="fas fa-lightbulb" style="color:var(--amberL);margin-right:6px"></i>
+      <strong>Tip:</strong> Para cambiar a una paleta azul por ejemplo, cambia <code>--olive1:#1A2A4A</code>, <code>--olive5:#4A8FD4</code>, <code>--bg:#EEF3FA</code>, etc.
+    </div>
+  </div>
+
+  <!-- Bloque 2: Textos y datos clave -->
+  <div class="card" style="margin-bottom:20px;padding:28px;">
+    <h3 style="font-family:'Orbitron',monospace;font-size:.85rem;color:var(--olive1);margin-bottom:14px;display:flex;align-items:center;gap:8px;"><i class="fas fa-font" style="color:var(--amber)"></i> 2. CAMBIAR TEXTOS Y DATOS</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+      ${[
+        ['Nombre del proyecto','Busca <code>Sistema Gripper Neumático</code> y reemplaza con tu nombre.','fa-heading'],
+        ['Empresa y universidad','Busca <code>CODINTER × EAFIT</code> — aparece varias veces.','fa-building'],
+        ['Equipo / integrantes','Busca el array <code>["DR","Daniel Ruiz</code> cerca de la línea 1390.','fa-users'],
+        ['KPIs de desempeño','Busca <code>const KPI_DATA=[</code> — modifica val, pct, lbl.','fa-tachometer-alt'],
+        ['Costos del prototipo','Busca <code>const COST_PROTO={</code> — cambia los valores numéricos.','fa-dollar-sign'],
+        ['Pasos de las cartas','Busca <code>const CARTAS=[</code> — cada carta tiene steps[], controls[], specs[].','fa-list-alt'],
+      ].map(([t,d,ic])=>`<div class="glass" style="padding:14px;">
+        <div style="font-size:.8rem;font-weight:700;color:var(--text2);margin-bottom:5px;display:flex;align-items:center;gap:6px;"><i class="fas ${ic}" style="color:var(--accent);font-size:.75rem"></i>${t}</div>
+        <div style="font-size:.75rem;color:var(--muted);line-height:1.55">${d}</div>
+      </div>`).join('')}
+    </div>
+  </div>
+
+  <!-- Bloque 3: Logos y fuentes -->
+  <div class="card" style="margin-bottom:20px;padding:28px;">
+    <h3 style="font-family:'Orbitron',monospace;font-size:.85rem;color:var(--olive1);margin-bottom:14px;display:flex;align-items:center;gap:8px;"><i class="fas fa-font" style="color:var(--olive4)"></i> 3. CAMBIAR FUENTES</h3>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">Las fuentes se cargan de Google Fonts. Busca esta línea al inicio del HTML (dentro de <code>&lt;head&gt;</code>):</p>
+    <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:14px;font-family:monospace;font-size:.75rem;line-height:1.8;overflow-x:auto;">
+      &lt;link href="https://fonts.googleapis.com/css2?family=<span style="color:var(--accent)">Inter</span>:wght@300;400;500;600;700;800;900&family=<span style="color:var(--rust)">Orbitron</span>:wght@400;700;900&display=swap"&gt;<br><br>
+      <span style="color:var(--muted2)">/* Cambia "Inter" por: Roboto | Poppins | Lato | Montserrat */</span><br>
+      <span style="color:var(--muted2)">/* Cambia "Orbitron" por: Rajdhani | Exo+2 | Oxanium */</span>
+    </div>
+    <p style="font-size:.78rem;color:var(--muted);margin-top:10px;">Luego actualiza <code>font-family:'Inter',sans-serif</code> y <code>font-family:'Orbitron',monospace</code> en el CSS.</p>
+  </div>
+
+  <!-- Bloque 4: Páginas y navegación -->
+  <div class="card" style="margin-bottom:20px;padding:28px;">
+    <h3 style="font-family:'Orbitron',monospace;font-size:.85rem;color:var(--olive1);margin-bottom:14px;display:flex;align-items:center;gap:8px;"><i class="fas fa-sitemap" style="color:var(--rust)"></i> 4. AGREGAR / QUITAR PÁGINAS</h3>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">El array de páginas controla los botones del menú superior. Busca:</p>
+    <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:14px;font-family:monospace;font-size:.76rem;line-height:1.8;overflow-x:auto;">
+      const PAGES=[<span style="color:var(--accent)">'Inicio','Proyecto','Brazo Robótico 3D',...,'Propuesta','✏️ Editar'</span>];
+    </div>
+    <p style="font-size:.78rem;color:var(--muted);margin-top:10px;">Para <strong>agregar una página</strong>: añade su nombre al array y crea una variable <code>const pN=\`&lt;div id="pN" class="page"&gt;...&lt;/div&gt;\`</code>. Luego añádela en <code>con.innerHTML=p0+p1+...+pN;</code></p>
+    <p style="font-size:.78rem;color:var(--muted);margin-top:6px;">Para <strong>quitar una página</strong>: elimina su nombre del array PAGES y elimina su variable de buildPages.</p>
+  </div>
+
+  <!-- Bloque 5: Herramienta de búsqueda rápida -->
+  <div class="card" style="padding:28px;">
+    <h3 style="font-family:'Orbitron',monospace;font-size:.85rem;color:var(--olive1);margin-bottom:14px;display:flex;align-items:center;gap:8px;"><i class="fas fa-search" style="color:var(--olive3)"></i> 5. BÚSQUEDA RÁPIDA EN EL CÓDIGO</h3>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:14px;">Usa <kbd style="background:var(--bg3);border:1px solid var(--border2);padding:2px 8px;border-radius:4px;font-size:.8rem">Ctrl+F</kbd> (o <kbd style="background:var(--bg3);border:1px solid var(--border2);padding:2px 8px;border-radius:4px;font-size:.8rem">Cmd+F</kbd> en Mac) en tu editor de texto para encontrar rápidamente cualquier sección.</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+      ${[
+        ['Paleta de colores',':root{'],
+        ['Nombre proyecto','Sistema Gripper'],
+        ['Datos KPI','const KPI_DATA'],
+        ['Costos prototipo','const COST_PROTO'],
+        ['Costos industrial','const COST_IND'],
+        ['Cartas de proceso','const CARTAS'],
+        ['Proyección','const PROY_DATA'],
+        ['Equipo / nombres','team-card'],
+        ['Páginas del menú','const PAGES'],
+      ].map(([lbl,busca])=>`<div style="background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;">
+        <div style="font-size:.73rem;font-weight:700;color:var(--text2);margin-bottom:3px">${lbl}</div>
+        <div style="font-family:monospace;font-size:.72rem;color:var(--accent);background:var(--bg2);padding:2px 7px;border-radius:4px;display:inline-block">${busca}</div>
+      </div>`).join('')}
+    </div>
+    <div style="margin-top:16px;padding:14px 16px;background:rgba(84,107,48,.07);border:1px solid rgba(84,107,48,.25);border-radius:8px;font-size:.8rem;color:var(--muted);">
+      <i class="fas fa-tools" style="color:var(--accent);margin-right:7px"></i>
+      <strong>Editores recomendados:</strong> VS Code (gratis), Sublime Text, o simplemente el Bloc de Notas. Guarda el archivo con extensión <code>.html</code> y ábrelo en Chrome/Edge para ver los cambios.
+    </div>
+  </div>
+
+</div></div>
+</div>`;
+
+  con.innerHTML=p0+p1+p2+p3+p4+p5+p6+p7+p8+p9;
+}
+
+/* ══════════════ COST RENDER ══════════════ */
+let costCharts={},curCost='proto';
+
+/* Datos de proyección anual */
+const PROY_DATA={
+  labels:['Mes 1','Mes 2','Mes 3','Mes 4','Mes 5','Mes 6','Mes 7','Mes 8','Mes 9','Mes 10','Mes 11','Mes 12'],
+  unidades:[1,2,3,4,5,6,8,10,12,14,16,20],
+  precioUnit:3108060,
+  costoUnit:1726700,
+};
+PROY_DATA.ingresos=PROY_DATA.unidades.map(u=>u*PROY_DATA.precioUnit);
+PROY_DATA.costos=PROY_DATA.unidades.map(u=>u*PROY_DATA.costoUnit);
+PROY_DATA.utilidad=PROY_DATA.ingresos.map((ing,i)=>ing-PROY_DATA.costos[i]);
+PROY_DATA.utilAcum=PROY_DATA.utilidad.reduce((acc,v,i)=>{acc.push((acc[i-1]||0)+v);return acc;},[]);
+
+function renderCostBody(mode){
+  const d=mode==='ind'?COST_IND:COST_PROTO;
+  const el=document.getElementById('costBody');if(!el)return;
+
+  if(mode==='proyeccion'){
+    const totalUnidades=PROY_DATA.unidades.reduce((a,b)=>a+b,0);
+    const totalIngresos=PROY_DATA.ingresos.reduce((a,b)=>a+b,0);
+    const totalCostos=PROY_DATA.costos.reduce((a,b)=>a+b,0);
+    const totalUtilidad=PROY_DATA.utilAcum[11];
+    const puntoEquilibrio=Math.ceil(PROY_DATA.costoUnit/(PROY_DATA.precioUnit-PROY_DATA.costoUnit)*12)||'N/A';
+    el.innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+      ${[['fa-boxes','Unidades Año 1',totalUnidades+' u.','var(--olive2)'],
+         ['fa-dollar-sign','Ingresos Totales',fmt(totalIngresos),'var(--amber)'],
+         ['fa-chart-line','Utilidad Acum.',fmt(totalUtilidad),'var(--accent)'],
+         ['fa-percentage','ROI Anual',Math.round(totalUtilidad/totalCostos*100)+'%','var(--rust)']
+        ].map(([ic,lbl,val,col])=>`<div class="chart-box" style="text-align:center;padding:18px 12px;">
+          <div style="font-size:1.4rem;color:${col};margin-bottom:6px"><i class="fas ${ic}"></i></div>
+          <div style="font-family:'Orbitron',monospace;font-size:1rem;font-weight:800;color:${col};margin-bottom:4px">${val}</div>
+          <div style="font-size:.71rem;color:var(--muted)">${lbl}</div>
+        </div>`).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-bottom:16px;">
+      <div class="chart-box"><h4><i class="fas fa-chart-bar" style="color:var(--accent)"></i>Ingresos vs Costos Mensuales (COP)</h4><canvas id="proyBarC" height="220"></canvas></div>
+      <div class="chart-box"><h4><i class="fas fa-chart-line" style="color:var(--amber)"></i>Utilidad Acumulada</h4><canvas id="proyLineC" height="220"></canvas></div>
+    </div>
+    <div class="chart-box" style="margin-bottom:16px"><h4><i class="fas fa-table" style="color:var(--olive3)"></i>Tabla de Proyección Mensual</h4>
+      <div style="overflow-x:auto">
+      <table class="detail-table">
+        <thead><tr><th>Mes</th><th>Unidades</th><th>Ingresos</th><th>Costos</th><th>Utilidad Mes</th><th>Util. Acumulada</th><th>Margen</th></tr></thead>
+        <tbody>
+          ${PROY_DATA.labels.map((lbl,i)=>{
+            const margen=Math.round(PROY_DATA.utilidad[i]/PROY_DATA.ingresos[i]*100);
+            return `<tr>
+              <td style="font-weight:600;color:var(--text2)">${lbl}</td>
+              <td style="font-family:'Orbitron',monospace;font-size:.72rem;color:var(--olive3)">${PROY_DATA.unidades[i]}</td>
+              <td style="color:var(--amber);font-weight:600;font-size:.75rem">${fmt(PROY_DATA.ingresos[i])}</td>
+              <td style="color:var(--rust);font-size:.75rem">${fmt(PROY_DATA.costos[i])}</td>
+              <td style="color:var(--accent);font-weight:700;font-size:.75rem">${fmt(PROY_DATA.utilidad[i])}</td>
+              <td style="font-family:'Orbitron',monospace;color:var(--olive2);font-size:.72rem;font-weight:700">${fmt(PROY_DATA.utilAcum[i])}</td>
+              <td><span style="background:rgba(74,124,47,.12);color:var(--accent);border-radius:5px;padding:2px 8px;font-size:.7rem;font-weight:700">${margen}%</span></td>
+            </tr>`;
+          }).join('')}
+          <tr class="total-row">
+            <td style="font-weight:700">TOTAL</td>
+            <td style="font-family:'Orbitron',monospace;font-size:.72rem">${totalUnidades}</td>
+            <td style="font-family:'Orbitron',monospace;font-size:.72rem;color:var(--amber)">${fmt(totalIngresos)}</td>
+            <td style="font-family:'Orbitron',monospace;font-size:.72rem;color:var(--rust)">${fmt(totalCostos)}</td>
+            <td style="font-family:'Orbitron',monospace;font-size:.72rem;color:var(--accent)">${fmt(totalUtilidad)}</td>
+            <td style="font-family:'Orbitron',monospace;font-size:.72rem;color:var(--olive2)">${fmt(totalUtilidad)}</td>
+            <td><span style="background:rgba(74,124,47,.15);color:var(--accent);border-radius:5px;padding:2px 8px;font-size:.7rem;font-weight:700">${Math.round(totalUtilidad/totalIngresos*100)}%</span></td>
+          </tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="glass" style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">
+      <div><i class="fas fa-info-circle" style="color:var(--accent);margin-right:6px"></i><span style="font-size:.8rem;color:var(--muted)">Proyección basada en precio industrial ($${(PROY_DATA.precioUnit/1e6).toFixed(2)}M/u) con crecimiento de ventas 1→20 u/mes.</span></div>
+      <div style="font-size:.78rem;color:var(--muted2)">Supuesto: margen constante 44.4% · Sin costos fijos adicionales · Escenario optimista.</div>
+    </div>`;
+    setTimeout(()=>{
+      const fmtM=v=>'$'+(v/1000000).toFixed(1)+'M';
+      const bc=document.getElementById('proyBarC');
+      if(bc){
+        if(costCharts['proyBar'])costCharts['proyBar'].destroy();
+        costCharts['proyBar']=new Chart(bc,{
+          type:'bar',
+          data:{labels:PROY_DATA.labels,datasets:[
+            {label:'Ingresos',data:PROY_DATA.ingresos,backgroundColor:'rgba(181,120,10,.72)',borderColor:'#B5780A',borderWidth:1,borderRadius:4},
+            {label:'Costos',data:PROY_DATA.costos,backgroundColor:'rgba(139,58,26,.65)',borderColor:'#8B3A1A',borderWidth:1,borderRadius:4},
+            {label:'Utilidad',data:PROY_DATA.utilidad,backgroundColor:'rgba(84,107,48,.8)',borderColor:'#546B30',borderWidth:1,borderRadius:4},
+          ]},
+          options:{responsive:true,plugins:{legend:{labels:{color:'#6B7E55'}}},
+            scales:{
+              x:{ticks:{color:'#6B7E55',font:{size:9}},grid:{color:'rgba(84,107,48,0.08)'}},
+              y:{ticks:{color:'#6B7E55',callback:fmtM},grid:{color:'rgba(84,107,48,0.08)'}}
+            }
+          }
+        });
+      }
+      const lc=document.getElementById('proyLineC');
+      if(lc){
+        if(costCharts['proyLine'])costCharts['proyLine'].destroy();
+        costCharts['proyLine']=new Chart(lc,{
+          type:'line',
+          data:{labels:PROY_DATA.labels,datasets:[
+            {label:'Util. Acumulada',data:PROY_DATA.utilAcum,borderColor:'#546B30',backgroundColor:'rgba(84,107,48,.12)',fill:true,tension:.4,pointBackgroundColor:'#B5780A',pointRadius:4,borderWidth:2.5},
+          ]},
+          options:{responsive:true,plugins:{legend:{labels:{color:'#6B7E55'}}},
+            scales:{
+              x:{ticks:{color:'#6B7E55',font:{size:9}},grid:{display:false}},
+              y:{ticks:{color:'#6B7E55',callback:fmtM},grid:{color:'rgba(84,107,48,0.08)'}}
+            }
+          }
+        });
+      }
+    },60);
+    return;
+  }
+  if(mode==='compare'){
+    el.innerHTML=`<div class="cost-layout" style="grid-template-columns:1fr;"><div class="chart-box"><h4><i class="fas fa-chart-bar" style="color:var(--accent)"></i>Prototipo vs Industrial (COP)</h4><canvas id="cmpC" height="200"></canvas></div></div>
+    <div class="cost-layout" style="margin-top:14px"><div class="chart-box"><h4><i class="fas fa-chart-pie" style="color:var(--accent)"></i>Dist. Prototipo</h4><canvas id="piePr" height="200"></canvas></div><div class="chart-box"><h4><i class="fas fa-chart-pie" style="color:var(--amber)"></i>Dist. Industrial</h4><canvas id="pieIn" height="200"></canvas></div></div>`;
+    setTimeout(()=>{
+      const colors=['#546B30','#B5780A','#8B3A1A','#6B8A3A','#8AAF4A'];
+      const bp=(id,dat)=>{const c=document.getElementById(id);if(!c)return;if(costCharts[id])costCharts[id].destroy();costCharts[id]=new Chart(c,{type:'doughnut',data:{labels:dat.items.map(i=>i.cat),datasets:[{data:dat.items.map(i=>i.val),backgroundColor:colors.map(c=>c+'CC'),borderWidth:1,borderColor:'rgba(255,255,255,0.5)',hoverOffset:6}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#6B7E55',font:{size:10},padding:8}},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${fmt(ctx.raw)}`}}},cutout:'55%'}});};
+      bp('piePr',COST_PROTO);bp('pieIn',COST_IND);
+      const cc=document.getElementById('cmpC');if(!cc)return;
+      if(costCharts['cmp'])costCharts['cmp'].destroy();
+      costCharts['cmp']=new Chart(cc,{type:'bar',data:{labels:['Costo Total','Precio Venta','Utilidad'],datasets:[{label:'Prototipo',data:[1701700,3063060,1361360],backgroundColor:'rgba(84,107,48,.75)',borderColor:'#546B30',borderWidth:1,borderRadius:6},{label:'Industrial',data:[1726700,3108060,1381360],backgroundColor:'rgba(181,120,10,.75)',borderColor:'#B5780A',borderWidth:1,borderRadius:6}]},options:{responsive:true,plugins:{legend:{labels:{color:'#6B7E55'}}},scales:{x:{ticks:{color:'#6B7E55'},grid:{color:'rgba(84,107,48,0.1)'}},y:{ticks:{color:'#6B7E55',callback:v=>'$'+(v/1e6).toFixed(1)+'M'},grid:{color:'rgba(84,107,48,0.1)'}}}}});
+    },60);
+    return;
+  }
+  el.innerHTML=`<div class="cost-layout">
+  <div>
+    <div style="overflow-x:auto;border-radius:10px;border:1.5px solid var(--border2);margin-bottom:14px;">
+      <table class="detail-table">
+        <thead><tr><th>Categoría</th><th>Ítem</th><th>Costo (COP)</th><th>%</th></tr></thead>
+        <tbody>${d.items.flatMap((cat,ci)=>cat.detail.map((item,ii)=>`<tr><td ${ii===0?`rowspan="${cat.detail.length}" style="background:${cat.color}12;border-left:3px solid ${cat.color};font-weight:700;font-size:.76rem;"`:''}>    ${ii===0?cat.cat:''}</td><td style="font-size:.77rem">${item.it}</td><td style="font-weight:600;color:${cat.color};font-family:'Orbitron',monospace;font-size:.72rem">${fmt(item.v)}</td><td style="font-size:.7rem;color:var(--muted2)">${((item.v/d.total)*100).toFixed(1)}%</td></tr>`)).join('')}
+          <tr class="total-row"><td colspan="2">TOTAL COSTO</td><td style="font-family:'Orbitron',monospace;font-size:.76rem">${fmt(d.total)}</td><td>100%</td></tr>
+          <tr class="venta-row"><td colspan="2">Precio de Venta (margen 80%)</td><td style="font-family:'Orbitron',monospace;font-size:.76rem">${fmt(d.venta)}</td><td>—</td></tr>
+          <tr class="util-row"><td colspan="2">Utilidad Bruta</td><td style="font-family:'Orbitron',monospace;font-size:.76rem">${fmt(d.util)}</td><td>${d.margin}%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="chart-box"><h4><i class="fas fa-chart-bar" style="color:var(--amber)"></i>Distribución por categoría</h4>
+      <div class="cat-bars">${d.items.map(cat=>`<div class="catb-row"><div class="catb-lbl"><span>${cat.cat}</span><span style="color:${cat.color}">${fmt(cat.val)} (${cat.pct}%)</span></div><div class="catb-bg"><div class="catb-fill" style="width:${cat.pct}%;background:${cat.color}"></div></div></div>`).join('')}</div>
+    </div>
+  </div>
+  <div>
+    <div class="chart-box" style="margin-bottom:14px"><h4><i class="fas fa-chart-pie" style="color:var(--accent)"></i>Dist. — ${d.label}</h4><canvas id="mainPie" height="240"></canvas></div>
+    <div class="chart-box">${[['Costo total',fmt(d.total),'var(--olive2)'],['Precio de venta',fmt(d.venta),'var(--amber)'],['Utilidad bruta',fmt(d.util),'var(--accent)'],['Margen sobre venta',d.margin+'%','var(--rust)']].map(([l,v,c])=>`<div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:7px;margin-bottom:6px"><span style="font-size:.79rem;color:var(--muted)">${l}</span><span style="font-family:'Orbitron',monospace;font-size:.79rem;font-weight:700;color:${c}">${v}</span></div>`).join('')}</div>
+  </div></div>`;
+  setTimeout(()=>{
+    const pc=document.getElementById('mainPie');if(!pc)return;
+    if(costCharts['main'])costCharts['main'].destroy();
+    const colors=d.items.map(i=>i.color+'CC');
+    costCharts['main']=new Chart(pc,{type:'doughnut',data:{labels:d.items.map(i=>i.cat),datasets:[{data:d.items.map(i=>i.val),backgroundColor:colors,borderWidth:2,borderColor:'rgba(255,255,255,0.6)',hoverOffset:8}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#6B7E55',font:{size:11},padding:10}},tooltip:{callbacks:{label:c=>`${c.label}: ${fmt(c.raw)} (${d.items[c.dataIndex].pct}%)`}}},cutout:'57%'}});
+  },60);
+}
+function switchCost(m,btn){curCost=m;document.querySelectorAll('.ctab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderCostBody(m);}
+
+/* ══════════════ CHARTS ══════════════ */
+function buildKpiCharts(){
+  const colors=['#546B30','#6B8A3A','#8AAF4A','#B5780A','#546B30','#3E5227'];
+  const rc=document.getElementById('radarC');
+  if(rc&&!viewers['radarC']){viewers['radarC']=true;new Chart(rc,{type:'radar',data:{labels:KPI_DATA.map(k=>k.lbl),datasets:[{label:'%',data:KPI_DATA.map(k=>k.pct),backgroundColor:'rgba(84,107,48,0.15)',borderColor:'#546B30',pointBackgroundColor:'#B5780A',pointRadius:5,borderWidth:2}]},options:{responsive:true,scales:{r:{ticks:{color:'#8A9E72',font:{size:10}},grid:{color:'rgba(84,107,48,0.15)'},pointLabels:{color:'#2D3B1F',font:{size:11}}}},plugins:{legend:{labels:{color:'#6B7E55'}}}}});}
+  const bc=document.getElementById('barKpiC');
+  if(bc&&!viewers['barKpiC']){viewers['barKpiC']=true;new Chart(bc,{type:'bar',data:{labels:KPI_DATA.map(k=>k.lbl.split(' ').slice(0,2).join(' ')),datasets:[{label:'%',data:KPI_DATA.map(k=>k.pct),backgroundColor:colors.map(c=>c+'BB'),borderColor:colors,borderWidth:1,borderRadius:5}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{max:100,ticks:{color:'#6B7E55',callback:v=>v+'%'},grid:{color:'rgba(84,107,48,0.1)'}},y:{ticks:{color:'#6B7E55',font:{size:11}},grid:{color:'rgba(84,107,48,0.1)'}}}}});}
+}
+function buildQfdChart(){
+  const qc=document.getElementById('qfdBarC');
+  if(qc&&!viewers['qfdBarC']){viewers['qfdBarC']=true;new Chart(qc,{type:'bar',data:{labels:QFD_VARS,datasets:[{label:'%',data:QFD_W,backgroundColor:QFD_W.map(w=>w>=8?'rgba(139,58,26,.75)':w>=7.5?'rgba(181,120,10,.75)':'rgba(84,107,48,.75)'),borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#6B7E55',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#6B7E55',callback:v=>v+'%'},grid:{color:'rgba(84,107,48,0.1)'}}}}});}
+}
+
+/* ══════════════ PAGE SYSTEM ══════════════ */
+function goPage(idx){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.pg-btn').forEach(b=>b.classList.remove('active'));
+  const pg=document.getElementById('p'+idx),btn=document.getElementById('pgBtn'+idx);
+  if(pg)pg.classList.add('active');if(btn)btn.classList.add('active');
+  currentPage=idx;window.scrollTo(0,0);
+  setTimeout(()=>initPageAssets(idx),100);
+}
+function initPageAssets(idx){
+  if(idx===0&&!viewers['heroCanvas'])initViewer('heroCanvas',buildGripper3D(1,false));
+  if(idx===1&&!viewers['p1Canvas'])initViewer('p1Canvas',buildGripper3D(1,false));
+  if(idx===2&&!viewers['robotCanvas'])initViewer('robotCanvas',buildCobotArm());
+  if(idx===3){const i=[...document.querySelectorAll('.carta-panel')].findIndex(p=>p.classList.contains('active'));buildCarta3D('c3d_'+(i>=0?i:0),i>=0?i:0);}
+  if(idx===4){document.querySelectorAll('.kpi-bar[data-w]').forEach(b=>{setTimeout(()=>{b.style.width=b.getAttribute('data-w')+'%';},200);});buildKpiCharts();}
+  if(idx===5)renderCostBody(curCost);
+  if(idx===6)setTimeout(buildQfdChart,100);
+  if(idx===7)setTimeout(()=>{document.querySelectorAll('.val-card').forEach((c,i)=>setTimeout(()=>c.classList.add('anim'),i*120));},100);
+}
+
+/* ══════════════ CARTA SELECT ══════════════ */
+function selectCarta(idx){
+  document.querySelectorAll('.carta-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.pnav').forEach((b,i)=>{b.classList.remove('active');b.style.background='';b.style.color='';b.style.borderColor='';
+    if(i===idx){b.classList.add('active');b.style.background=CARTAS[i].color;b.style.color='#fff';b.style.borderColor=CARTAS[i].color;}
+  });
+  const cp=document.getElementById('cartaPanel'+idx);if(cp)cp.classList.add('active');
+  setTimeout(()=>buildCarta3D('c3d_'+idx,idx),100);
+}
+
+/* ══════════════ EXPLODE CONTROLS ══════════════ */
+function heroExplode(v){const vi=viewers['heroCanvas'];if(vi?.extras?.setExplode)vi.extras.setExplode(v);document.getElementById('hBtn1').classList.toggle('active',!v);document.getElementById('hBtn2').classList.toggle('active',v);}
+function p1Explode(v){const vi=viewers['p1Canvas'];if(vi?.extras?.setExplode)vi.extras.setExplode(v);document.getElementById('p1Btn1').classList.toggle('active',!v);document.getElementById('p1Btn2').classList.toggle('active',v);}
+function toggleRobotRot(btn){const v=viewers['robotCanvas'];if(v){v.autoRot=!v.autoRot;btn.classList.toggle('active',v.autoRot);}}
+
+/* ══════════════ LOADER ══════════════ */
+function runLoader(){
+  let p=0;const iv=setInterval(()=>{p+=Math.random()*18+7;if(p>=100){p=100;clearInterval(iv);setTimeout(()=>{document.getElementById('loader').classList.add('hidden');initPageAssets(0);},500);}
+  const r=document.querySelector('.ld-ring');if(r)r.style.borderTopColor=p>50?'#A8C96E':'#C8E090';},130);
+}
+
+document.addEventListener('DOMContentLoaded',()=>{buildNav();buildPages();runLoader();});
+</script>
+</body>
+</html>
